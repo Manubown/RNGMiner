@@ -13,7 +13,17 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
   // 1 → 2: Story Missions. An older game has completed none, unlocked nothing,
   // and the first goal counts from zero, as in a new game.
   (game) => ({ ...game, story: { completed: 0, goalStart: 0, unlocked: [] } }),
-  // 2 → 3: Time and the Factory. An older game carries no time over, has the
+  // 2 → 3: Mining experience and depth layers. Each Dig made so far earns the
+  // 1 experience a Dig earns in version 3, and the miner is in the first
+  // layer, the only one reached.
+  (game) => {
+    const mining = game.mining as SavedGame;
+    return { ...game, mining: { ...mining, experience: mining.digs, depth: 0, deepest: 0 } };
+  },
+  // 3 → 4: bad-luck protection. An older game counts the Digs towards every
+  // tier's ceiling from 0, as in a new game.
+  (game) => ({ ...game, protection: { digsSince: { common: 0, uncommon: 0, rare: 0, epic: 0 } } }),
+  // 4 → 5: Time and the Factory. An older game carries no time over, has the
   // Mining Scene in view and holds no Parts; its Factory has made nothing and
   // has one machine slot without a recipe.
   (game) => ({

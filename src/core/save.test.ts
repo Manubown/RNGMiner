@@ -8,6 +8,9 @@ import {
   selectActiveMission,
   selectHeld,
   selectLastDig,
+  selectLayers,
+  selectMiningLevel,
+  selectOdds,
   serialise,
   type FindId,
   type GameState,
@@ -36,9 +39,32 @@ const SAVES_FROM_EVERY_VERSION = [
   },
   {
     version: 3,
-    text: "N4IgbgpgTgzglgewHYgFwGYA0IDGALCHAazRAEMAzAdggBYBWAEwA4RsBzMgWwjVCjJJGCLmgBMzdAEYAnGKq0ADGOwAXODz4goELmThDoaeooC+2LgYPstjOOxhoZWEABsyMVQDEDjUjgQAB0DoAHkdEHMQAlc/VFB1JHDeDAA2bADgsIjUemZsOChkZPFabG4AI2gvBBh4V2MozwQoAE8tAK5A1whVCDj6DgQyVwBlVTIoVTRFbABXJFcEYn60AG0QCjIcVRb2gF0mnAgkFNADADU4CAB3Ui2dvcjsB922rT18AwhHVDX+QhwEL+IIhKAAdUKvGwgSK7B0dVKijM+wsZEYZ1MUUCk1Uv2AWNMQA===",
+    text: "N4IgbgpgTgzglgewHYgFwGYA0IDGALCHAazRACYBOAEwEYqAOAVgDYRsBzAQwFsI1QonJFQTc0NdPXQUA7BQAszAAzZucJOvb8QVOOxhpGKkABtOMAC4AxdVVIX1AeSh9sEAB4AHaHAhIcfKhG2FQQnhZ44iEQYRCW4gC+2AQmdqigDkjOgTTy2DgInt5Q2WiU2HBQyKWoFNg8AEbQVggw8CZoWCBQAK5IEAAqnA0mEBZl2KOcVDU02JacUACSIh2ocyDtkCUuifMWCFAAntoF3J6jFhBpZBwInCYAyhaL46jGfSYIxNdoANoAXQSwKAA===",
+    digs: 50,
+    held: {
+      copperOre: 29,
+      tinOre: 14,
+      leadOre: 1,
+      ironOre: 9,
+      silverOre: 1,
+      amberFossil: 3,
+      runeTablet: 2,
+      starIdol: 1,
+    },
+    mission: 3,
+  },
+  {
+    version: 4,
+    text: "N4IgbgpgTgzglgewHYgFwBYA0IDGALCHAazRAEMyAmARgAYATATgCMRsBzMgWwjVCjJJ6CLmgAc1AGy0xAZlmTq2LnCSr2fEPTjsYadAFZsAGzIwALgDFV9UjgQAHB9ADyUXtggAPZ1DgQkHF4MIy0IB3M8NFpseghwiAtogF9sAmNbVFBzVTdg6lD7J1d3NEpQuChkPLQ6bBxTAE8AFTJmYwhzWuxuZmhLBBh4YzRZbAArMjiAIXjzDtrUkAsEKEbNey4HDvMITMoOBDJjAGVzMigu1BiQAFckYwRiPbQAbQBdJYcq3Zwc5E02l0J1UQQ2Ii4AOu2Hum0hKFQYxAAlKqGoSPCcBw+gMyTxySAA=",
+    digs: 45,
+    held: { copperOre: 25, tinOre: 15, ironOre: 10, amberFossil: 3, clayTablet: 1, jadeBeetle: 1 },
+    mission: 3,
+  },
+  {
+    version: 5,
+    text: "N4IgbgpgTgzglgewHYgFwFYA0IDGALCHAazRAA4IAmAMwgBMAGAQxGwHMmBbCNUKJpHQSc0lMgGYAjAE5KAdgAsDStgAucbrxBQInJnEHQ06BgF9snAwbZa6cNjDTTx2ADZMYqgGIG6pHAgADoHQAPI6rCAQAB4hUHAQSDg8qM7YdBCBqnhoDOkQmRCeueYgBK5+qKDqSOEp4li4QXF1xmTYcFDIraiUCtg47gCeACpMAEauEKpoLiBc49BeCDDwrqLY48gQXq4ArqopkqWeCFBDWgGcgVOHlY1sCEyuAMqqTFAzqHkge0iuCGI9DQAG0QNQmDhVGcLgBdUqBLqHKGIFBVEB2BwvAzJS7CTjIXLYP5XAlo9raD4pCmZOA4JziUwnZJIFKgAwANQSAHdSBCoTCQKV+dDzlo9PgDEVQXxCHAQv5mtAAOqdHjYREINg6VaiJRmWEWJgZXhMjUfVSOKpM0xAA===",
     digs: 93,
-    held: { copperOre: 58, tinOre: 36, ironOre: 24, amberFossil: 5 },
+    held: { copperOre: 58, tinOre: 35, ironOre: 24, amberFossil: 2, boneFlute: 1, clayTablet: 3 },
     mission: 6,
   },
 ];
@@ -154,6 +180,27 @@ describe("save", () => {
     expect(selectActiveMission(game)?.number).toBe(save.mission);
     expect(selectLastDig(dig(game, 1))?.number).toBe(save.digs + 1);
   });
+
+  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 3))(
+    "loads a version $version save, from before Mining levels and layers, with its Digs as Mining experience, in the first layer",
+    (save) => {
+      const game = load(save.text);
+
+      expect(selectMiningLevel(game)).toEqual(selectMiningLevel(dig(newGame(1), save.digs)));
+      expect(selectLayers(game).map(({ reached, current }) => ({ reached, current }))).toEqual(
+        selectLayers(newGame(1)).map(({ reached, current }) => ({ reached, current })),
+      );
+    },
+  );
+
+  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 4))(
+    "loads a version $version save, from before bad-luck protection, with every count towards a ceiling at 0",
+    (save) => {
+      const game = load(save.text);
+
+      expect(selectOdds(game).map(({ digsSince }) => digsSince)).toEqual(selectOdds(newGame(1)).map(() => 0));
+    },
+  );
 
   it("refuses text that is not a save with a short message", () => {
     for (const text of ["", "   ", "hello", "{}", JSON.stringify({ version: 1 }), pack({ version: 1 })]) {

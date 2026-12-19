@@ -6,10 +6,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] Finds from the common tiers are Ore and stack; Finds from the rare tiers are named Relics
-- [ ] A rare Find plays a reveal moment in the Scene that a common Find does not
-- [ ] Each tier shows its odds, its ceiling, and the Digs since the last Find of that tier or better
-- [ ] At a tier's ceiling the next Dig yields that tier, and never later (test)
-- [ ] A Find of a tier resets the counter of that tier and of every more common tier (test)
-- [ ] Shown odds still match the frequency of Finds over a long run with protection active (test)
-- [ ] Nothing except a Dig consumes randomness (test: other commands leave the next Find unchanged)
+- [x] Finds from the common tiers are Ore and stack; Finds from the rare tiers are named Relics
+- [x] A rare Find plays a reveal moment in the Scene that a common Find does not
+- [x] Each tier shows its odds, its ceiling, and the Digs since the last Find of that tier or better
+- [x] At a tier's ceiling the next Dig yields that tier, and never later (test)
+- [x] A Find of a tier resets the counter of that tier and of every more common tier (test)
+- [x] Shown odds still match the frequency of Finds over a long run with protection active (test)
+- [x] Nothing except a Dig consumes randomness (test: other commands leave the next Find unchanged)

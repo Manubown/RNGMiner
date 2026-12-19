@@ -157,6 +157,169 @@ body {
   flex: none;
 }
 
+/* Rarity tiers side by side: odds, then how close the ceiling is. */
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 5px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.tiers li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 5px 5px;
+  border-top: 3px solid;
+  border-radius: 6px;
+  background: #2b2119;
+  font-size: 0.75rem;
+}
+
+.tier-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tiers b {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tiers small {
+  color: #a8957f;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ceiling-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: #3e3026;
+  overflow: hidden;
+}
+
+.ceiling-bar span {
+  display: block;
+  height: 100%;
+}
+
+.tiers .due {
+  box-shadow: inset 0 0 0 1px #f3d27a;
+}
+
+.tiers .due small {
+  color: #f3d27a;
+  font-weight: 600;
+}
+
+/* A Relic is a named object, not a stack. */
+.chips .relic {
+  padding: 1px 7px;
+  border: 1px solid;
+  border-radius: 10px;
+}
+
+.level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #3a2c22;
+  overflow: hidden;
+}
+
+.bar > div {
+  height: 100%;
+  background: #e9c23f;
+  transition: width 0.15s ease-out;
+}
+
+.experience {
+  color: #a8957f;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.layers {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.layers li {
+  flex: 1 0 auto;
+}
+
+.layers button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 2px solid #3a2c22;
+  border-radius: 8px;
+  background: #2c221b;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.layers button[aria-pressed="true"] {
+  border-color: #e9c23f;
+  background: #3a2e1f;
+}
+
+.layers small {
+  color: #a8957f;
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.layers .met {
+  color: #6cc46f;
+}
+
+.layers .deeper:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: #8a7a68;
+  cursor: default;
+}
+
+.layers .deeper:enabled,
+.layers .deeper:enabled small {
+  border-color: #e9c23f;
+  background: #e9c23f;
+  color: #2a1d0e;
+}
+
+.layers button:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 2px;
+}
+
 .dig {
   margin-top: 4px;
   padding: 14px;
@@ -290,9 +453,21 @@ body {
   }
 
   .held {
-    flex: 1;
+    flex: 0 1 auto;
     max-height: none;
     align-content: flex-start;
+  }
+
+  .dig {
+    margin-top: auto;
+  }
+
+  .tiers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .layers {
+    flex-direction: column;
   }
 
   /* Over the top right of the Scene, beside the panel. */

@@ -1,7 +1,10 @@
-import { FIND_TABLE } from "./content/findTable";
-import type { FindId } from "./content/finds";
+import { countDig } from "./badLuckProtection";
+import type { Content } from "./content";
+import { FINDS, type FindId } from "./content/finds";
+import { MINING_EXPERIENCE } from "./content/miningExperience";
 import { rollFind } from "./findRoll";
 import type { GameState } from "./game";
+import { currentLayer } from "./layers";
 import { randomValue, stepRandom } from "./random";
 
 export interface MiningState {
@@ -9,20 +12,32 @@ export interface MiningState {
   readonly digs: number;
   /** The Find of the latest Dig, or null before the first Dig. */
   readonly lastFind: FindId | null;
+  /** Mining experience gained since the game began. */
+  readonly experience: number;
+  /** The depth of the layer the miner is in: 0 for the first layer. */
+  readonly depth: number;
+  /** The depth of the deepest layer reached; every layer above it is reached too. */
+  readonly deepest: number;
 }
 
 export function newMiningState(): MiningState {
-  return { digs: 0, lastFind: null };
+  return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0 };
 }
 
-/** One Dig: rolls once for a Find and adds it to what the player holds. */
-export function dig(game: GameState): GameState {
+/** One Dig: rolls once for a Find from the table of the miner's layer and adds it to what the player holds. */
+export function dig(game: GameState, content: Content): GameState {
   const random = stepRandom(game.random);
-  const find = rollFind(FIND_TABLE, randomValue(random));
+  const find = rollFind(currentLayer(game, content).table, randomValue(random), game.protection.digsSince);
   return {
     ...game,
     random,
-    mining: { ...game.mining, digs: game.mining.digs + 1, lastFind: find },
+    mining: {
+      ...game.mining,
+      digs: game.mining.digs + 1,
+      lastFind: find,
+      experience: game.mining.experience + MINING_EXPERIENCE.perDig,
+    },
     held: { ...game.held, [find]: (game.held[find] ?? 0) + 1 },
+    protection: countDig(game.protection, FINDS[find].tier),
   };
 }

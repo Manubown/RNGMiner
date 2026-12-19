@@ -1,3 +1,4 @@
+import { newBadLuckProtectionState, type BadLuckProtectionState } from "./badLuckProtection";
 import type { FindId } from "./content/finds";
 import type { PartId } from "./content/parts";
 import { newFactoryState, type FactoryState } from "./factory";
@@ -15,6 +16,7 @@ export interface GameState {
   /** How many of each Find the player holds; a Find never held is absent. */
   readonly held: Readonly<Partial<Record<FindId, number>>>;
   readonly story: StoryState;
+  readonly protection: BadLuckProtectionState;
   readonly scene: SceneState;
   readonly factory: FactoryState;
   /** How many of each Part the player holds; a Part never held is absent. */
@@ -28,6 +30,7 @@ export function newGame(seed: number): GameState {
     mining: newMiningState(),
     held: {},
     story: newStoryState(),
+    protection: newBadLuckProtectionState(),
     scene: newSceneState(),
     factory: newFactoryState(),
     parts: {},

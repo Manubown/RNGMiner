@@ -2,6 +2,7 @@ import { CONTENT, type Content } from "./content";
 import type { TrackId } from "./content/tracks";
 import { assignRecipe } from "./factory";
 import type { GameState } from "./game";
+import { goDeeper, goToLayer } from "./layers";
 import { dig } from "./mining";
 import { settleStory } from "./story";
 import { showScene } from "./tracks";
@@ -9,6 +10,8 @@ import { showScene } from "./tracks";
 /** A player action. The interface changes the game only by applying one. */
 export type Command =
   | { readonly type: "dig" }
+  | { readonly type: "goDeeper" }
+  | { readonly type: "goToLayer"; readonly depth: number }
   /** Puts a Track's Scene in view. */
   | { readonly type: "showScene"; readonly track: TrackId }
   /** Gives a Factory machine slot, counted from 0, a recipe by its id. */
@@ -25,7 +28,11 @@ export function applyCommand(game: GameState, command: Command, content: Content
 function perform(game: GameState, command: Command, content: Content): GameState {
   switch (command.type) {
     case "dig":
-      return dig(game);
+      return dig(game, content);
+    case "goDeeper":
+      return goDeeper(game, content);
+    case "goToLayer":
+      return goToLayer(game, command.depth);
     case "showScene":
       return showScene(game, command.track);
     case "assignRecipe":
