@@ -23,8 +23,8 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
   // 3 → 4: bad-luck protection. An older game counts the Digs towards every
   // tier's ceiling from 0, as in a new game.
   (game) => ({ ...game, protection: { digsSince: { common: 0, uncommon: 0, rare: 0, epic: 0 } } }),
-  // 4 → 5: the Collection Log. Every Find an older game holds is discovered,
-  // by no Dig it can name.
+  // 4 → 5: the Collection Log. Every Find an older game holds is discovered;
+  // which Dig discovered it is unknown, so none is named.
   (game) => ({
     ...game,
     collectionLog: { discovered: Object.fromEntries(Object.keys(game.held as SavedGame).map((find) => [find, null])) },

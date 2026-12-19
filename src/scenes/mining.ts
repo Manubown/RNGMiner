@@ -1,7 +1,8 @@
 import { selectLastDig, selectLayers, type GameState, type LastDig, type TierId } from "../core";
 import { drawDepthGauge } from "./depthGauge";
+import { drawFindPicture } from "./findPicture";
 import { layerLook, type LayerLook } from "./layerLooks";
-import { TIER_COLORS } from "./palette";
+import { OUTLINE_COLOR, TIER_COLORS } from "./palette";
 import type { Scene } from "./scene";
 
 // The Scene is laid out in a fixed world, scaled to fit the canvas; the cave
@@ -50,6 +51,12 @@ const REVEAL_RISE_MS = 450;
 const REVEAL_FADE_MS = 450;
 const REVEAL_RING_MS = 700;
 
+// A first discovery is marked apart from any reveal: a burst around the Find
+// and a NEW badge that pops up beside it. In milliseconds after it arrives.
+const DISCOVERY_POP_MS = 260;
+const DISCOVERY_BURST_MS = 600;
+const DISCOVERY_RAYS = 8;
+
 interface RevealStyle {
   readonly ms: number;
   readonly size: number;
@@ -62,8 +69,6 @@ const RARE_REVEAL: RevealStyle = { ms: 2400, size: 11, rays: 8, flash: 0.45 };
 const REVEAL_STYLES: Partial<Record<TierId, RevealStyle>> = {
   epic: { ms: 3200, size: 14, rays: 14, flash: 0.85 },
 };
-
-const OUTLINE_COLOR = "#1a120c";
 
 /** Ore specks in the rock face: where they sit and the tier they hint at. */
 const SPECKS: readonly (readonly [number, number, TierId])[] = [
@@ -86,6 +91,8 @@ interface ShownFind {
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
+/** Overshoots 1 a little before settling on it, for things that pop up. */
+const easeOutBack = (t: number) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
 
 /** A stable pseudo-random value in [0, 1), so debris looks the same every frame of one Dig. */
 function noise(n: number): number {
@@ -337,36 +344,50 @@ function drawDebris(ctx: CanvasRenderingContext2D, digNumber: number, sinceImpac
   ctx.globalAlpha = 1;
 }
 
-/** Each tier has its own placeholder shape, so tiers differ by more than colour. */
-function traceFindShape(ctx: CanvasRenderingContext2D, tier: TierId, x: number, y: number, r: number) {
-  ctx.beginPath();
-  switch (tier) {
-    case "common":
-      ctx.moveTo(x - r, y - r * 0.3);
-      ctx.lineTo(x - r * 0.4, y - r);
-      ctx.lineTo(x + r * 0.6, y - r * 0.8);
-      ctx.lineTo(x + r, y + r * 0.1);
-      ctx.lineTo(x + r * 0.5, y + r * 0.9);
-      ctx.lineTo(x - r * 0.6, y + r * 0.8);
-      break;
-    case "uncommon":
-      ctx.moveTo(x, y - r * 1.15);
-      ctx.lineTo(x + r, y);
-      ctx.lineTo(x, y + r * 1.15);
-      ctx.lineTo(x - r, y);
-      break;
-    case "rare":
-      ctx.ellipse(x, y, r * 1.1, r * 0.8, -0.3, 0, Math.PI * 2);
-      break;
-    case "epic":
-      for (let point = 0; point < 10; point++) {
-        const angle = -Math.PI / 2 + (point * Math.PI) / 5;
-        const reach = point % 2 === 0 ? r * 1.3 : r * 0.55;
-        ctx.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
-      }
-      break;
+/**
+ * Marks a Find the player has just discovered, of size `r` at (x, y): gold
+ * rays burst out of it and a NEW badge pops up above it. `since` is the time
+ * since the Find arrived; the badge stays until the Find goes.
+ */
+function drawDiscoveryMark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, since: number) {
+  if (since < 0) return;
+  ctx.save();
+  if (since < DISCOVERY_BURST_MS) {
+    const t = since / DISCOVERY_BURST_MS;
+    ctx.save();
+    ctx.globalAlpha *= 1 - t;
+    ctx.strokeStyle = "#ffe27a";
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = "round";
+    for (let ray = 0; ray < DISCOVERY_RAYS; ray++) {
+      const angle = ((ray + 0.5) / DISCOVERY_RAYS) * Math.PI * 2;
+      const from = r + 2 + easeOut(t) * 12;
+      const to = from + 5 * (1 - t);
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(angle) * from, y + Math.sin(angle) * from);
+      ctx.lineTo(x + Math.cos(angle) * to, y + Math.sin(angle) * to);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
-  ctx.closePath();
+
+  const pop = since < DISCOVERY_POP_MS ? easeOutBack(since / DISCOVERY_POP_MS) : 1;
+  ctx.translate(x + r + 6, y - r - 5);
+  ctx.rotate(-0.22);
+  ctx.scale(pop, pop);
+  ctx.beginPath();
+  ctx.roundRect(-11, -5.5, 22, 11, 3);
+  ctx.fillStyle = "#e9c23f";
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.font = "bold 7px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#2a1d0e";
+  ctx.fillText("NEW", 0, 0.5);
+  ctx.restore();
 }
 
 function drawFind(ctx: CanvasRenderingContext2D, shown: ShownFind, now: number, replacedAt: number | null) {
@@ -385,14 +406,10 @@ function drawFind(ctx: CanvasRenderingContext2D, shown: ShownFind, now: number, 
 
   const x = lerp(IMPACT_X, FIND_X, easeOut(flight));
   const y = lerp(IMPACT_Y, FIND_Y, flight) - Math.sin(flight * Math.PI) * 18 - rise;
-  const { tier, name } = shown.dig;
+  const r = 3 + 4 * easeOut(flight);
+  const { tier, name, firstDiscovery } = shown.dig;
   ctx.globalAlpha = alpha;
-  traceFindShape(ctx, tier, x, y, 3 + 4 * easeOut(flight));
-  ctx.fillStyle = TIER_COLORS[tier];
-  ctx.fill();
-  ctx.strokeStyle = OUTLINE_COLOR;
-  ctx.lineWidth = 1;
-  ctx.stroke();
+  drawFindPicture(ctx, tier, x, y, r, 1);
 
   if (flight === 1) {
     ctx.font = "bold 8px system-ui, sans-serif";
@@ -404,6 +421,7 @@ function drawFind(ctx: CanvasRenderingContext2D, shown: ShownFind, now: number, 
     ctx.fillStyle = TIER_COLORS[tier];
     ctx.fillText(`+1 ${name}`, x, y + 10);
   }
+  if (firstDiscovery) drawDiscoveryMark(ctx, x, y, r, sinceImpact - FIND_FLIGHT_MS);
   ctx.globalAlpha = 1;
 }
 
@@ -495,12 +513,8 @@ function drawReveal(
   }
 
   ctx.globalAlpha = fadeOut;
-  traceFindShape(ctx, dig.tier, x, y, size);
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.strokeStyle = OUTLINE_COLOR;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
+  drawFindPicture(ctx, dig.tier, x, y, size, 1.2);
+  if (dig.firstDiscovery) drawDiscoveryMark(ctx, x, y, size, since - REVEAL_RISE_MS);
 
   // Its tier and its name: two short lines under it.
   if (since > REVEAL_RISE_MS) {
