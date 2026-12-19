@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as core from ".";
 import {
+  advance,
   applyCommand,
   CONTENT,
   newGame,
@@ -103,6 +104,42 @@ describe("Story Missions", () => {
     expect(selectActiveMission(game, content)).toMatchObject({ number: 3, progress: 0 });
     expect(heldOf(game, "ironOre")).toBe(5 + (dug === "ironOre" ? 1 : 0));
     expect(heldOf(game, "tinOre")).toBe(3 + (dug === "tinOre" ? 1 : 0));
+  });
+
+  it("a make goal counts the Parts made while the Mission is active", () => {
+    const content: Content = {
+      ...withStory([
+        { goal: { kind: "dig", count: 0 }, reward: { finds: { copperOre: 20 } }, unlocks: ["factory"] },
+        { goal: { kind: "make", part: "copperWire", count: 2 }, reward: { finds: {} } },
+        { goal: { kind: "make", part: "copperWire", count: 1 }, reward: { finds: {} } },
+      ]),
+      recipes: { wire: { part: "copperWire", inputs: { copperOre: 1 }, ms: 1000 } },
+    };
+    let game = newGame(5);
+    // The first command completes the first Mission, which unlocks the Factory.
+    for (const command of [
+      { type: "showScene", track: "mining" },
+      { type: "assignRecipe", machine: 0, recipe: "wire" },
+      { type: "showScene", track: "factory" },
+    ] as const) {
+      game = applyCommand(game, command, content);
+    }
+    expect(selectActiveMission(game, content)).toEqual({
+      number: 2,
+      goal: "Make 2 Copper Wire",
+      progress: 0,
+      target: 2,
+      reward: "",
+    });
+
+    game = advance(game, 1000, content);
+    expect(selectActiveMission(game, content)).toMatchObject({ number: 2, progress: 1 });
+
+    game = advance(game, 1000, content);
+    expect(selectActiveMission(game, content)).toMatchObject({ number: 3, progress: 0 });
+
+    game = advance(game, 1000, content);
+    expect(selectActiveMission(game, content)).toBeNull();
   });
 
   it("no Mission is active once the last one is complete", () => {

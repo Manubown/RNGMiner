@@ -1,6 +1,7 @@
 import { discover } from "./collectionLog";
 import { FIND_IDS, FINDS } from "./content/finds";
 import type { Goal, Reward } from "./content/missions";
+import { PARTS } from "./content/parts";
 import type { GameState } from "./game";
 
 /** How the core reads one kind of goal from the game. */
@@ -23,6 +24,11 @@ const GOAL_KINDS: { readonly [K in Goal["kind"]]: GoalKind<Extract<Goal, { kind:
     measure: (game, goal) => game.held[goal.find] ?? 0,
     countsFromStart: false,
     text: (goal) => `Hold ${goal.count} ${FINDS[goal.find].name}`,
+  },
+  make: {
+    measure: (game, goal) => game.factory.made[goal.part] ?? 0,
+    countsFromStart: true,
+    text: (goal) => `Make ${goal.count} ${PARTS[goal.part].name}`,
   },
 };
 

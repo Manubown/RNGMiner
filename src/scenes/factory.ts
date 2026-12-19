@@ -1,0 +1,427 @@
+import {
+  selectFactory,
+  selectHeld,
+  selectParts,
+  type FactoryRecipe,
+  type GameState,
+  type MachineStatus,
+  type PartId,
+} from "../core";
+import { PART_COLORS, TIER_COLORS } from "./palette";
+import { fitWorld, type Scene } from "./scene";
+
+// The Scene is laid out in a fixed world, scaled to fit the canvas; the wall
+// and the floor stretch to fill whatever space is left around it, the wall
+// taking the larger share.
+const WORLD_WIDTH = 240;
+const WORLD_HEIGHT = 180;
+const FLOOR_Y = 132;
+const WALL_SHARE = 0.7;
+
+// The machine: a box with a gear, a window showing its recipe, a progress bar
+// and a lamp. Ore goes in from the hopper on its left; Parts come out of the
+// chute on its right onto the tray.
+const MACHINE_LEFT = 86;
+const MACHINE_RIGHT = 158;
+const MACHINE_TOP = 66;
+const GEAR_X = 108;
+const GEAR_Y = 102;
+const GEAR_RADIUS = 13;
+const WINDOW_LEFT = 128;
+const WINDOW_TOP = 76;
+const WINDOW_SIZE = 22;
+const LAMP_X = 122;
+const LAMP_Y = MACHINE_TOP;
+const HOPPER_TOP = 54;
+const HOPPER_BOTTOM = 84;
+const HOPPER_LEFT = 34;
+const HOPPER_RIGHT = 76;
+const CHUTE_START_X = MACHINE_RIGHT;
+const CHUTE_START_Y = 112;
+const CHUTE_END_X = 176;
+const CHUTE_END_Y = 124;
+const TRAY_LEFT = 178;
+const TRAY_RIGHT = 230;
+
+/** Ore chunks the hopper shows at most: one per Ore held. */
+const HOPPER_CHUNKS = 15;
+/** Parts the tray shows at most. */
+const TRAY_PARTS = 12;
+/** A full turn of the gear while the machine runs, in milliseconds. */
+const GEAR_TURN_MS = 2400;
+const PART_SLIDE_MS = 380;
+const BLINK_MS = 450;
+
+const STEEL = "#5d6772";
+const STEEL_DARK = "#3c434b";
+const STEEL_LIGHT = "#8b96a2";
+const OUTLINE_COLOR = "#14100c";
+
+/** The lamp's colour for each status; an idle machine's lamp is off. */
+const STATUS_COLORS: Readonly<Record<MachineStatus, string>> = {
+  running: "#6cc46f",
+  starved: "#e8604c",
+  idle: "#4a4f55",
+};
+const CAPTION_COLORS: Readonly<Record<MachineStatus, string>> = { ...STATUS_COLORS, idle: "#a8957f" };
+
+interface SlidingPart {
+  readonly part: PartId;
+  readonly start: number;
+}
+
+const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
+
+function drawRoom(ctx: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number) {
+  const width = right - left;
+  ctx.fillStyle = "#2a231e";
+  ctx.fillRect(left, top, width, FLOOR_Y - top);
+  // Brick courses, every other one offset by half a brick.
+  ctx.strokeStyle = "#211b17";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let row = 0, y = FLOOR_Y - 9; y > top; row++, y -= 9) {
+    ctx.moveTo(left, y + 0.5);
+    ctx.lineTo(right, y + 0.5);
+    for (let x = Math.floor(left / 20) * 20 + (row % 2) * 10; x < right; x += 20) {
+      ctx.moveTo(x + 0.5, y);
+      ctx.lineTo(x + 0.5, y + 9);
+    }
+  }
+  ctx.stroke();
+
+  // A high window lets in daylight.
+  ctx.fillStyle = "#3f3428";
+  ctx.fillRect(184, 14, 40, 30);
+  ctx.fillStyle = "#6f8aa0";
+  ctx.fillRect(187, 17, 34, 24);
+  ctx.fillStyle = "#8fa9bd";
+  ctx.fillRect(187, 17, 34, 7);
+  ctx.fillStyle = "#3f3428";
+  ctx.fillRect(203, 17, 2, 24);
+  ctx.fillRect(187, 28, 34, 2);
+
+  ctx.fillStyle = "#463d35";
+  ctx.fillRect(left, FLOOR_Y, width, bottom - FLOOR_Y);
+  ctx.fillStyle = "#574c42";
+  ctx.fillRect(left, FLOOR_Y, width, 2);
+  ctx.fillStyle = "#3b332c";
+  for (let x = Math.floor(left / 30) * 30; x < right; x += 30) ctx.fillRect(x, FLOOR_Y + 2, 1, bottom - FLOOR_Y);
+}
+
+/** A chunk of Ore: a lumpy hexagon, as Ore Finds are drawn in the Mining Scene. */
+function drawOreChunk(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  ctx.beginPath();
+  ctx.moveTo(x - r, y - r * 0.3);
+  ctx.lineTo(x - r * 0.4, y - r);
+  ctx.lineTo(x + r * 0.6, y - r * 0.8);
+  ctx.lineTo(x + r, y + r * 0.1);
+  ctx.lineTo(x + r * 0.5, y + r * 0.9);
+  ctx.lineTo(x - r * 0.6, y + r * 0.8);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.lineWidth = 0.75;
+  ctx.stroke();
+}
+
+/** A Part: a coil of wire seen end on. */
+function drawPart(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.lineWidth = 0.75;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.62, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(20, 16, 12, 0.55)";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.28, 0, Math.PI * 2);
+  ctx.fillStyle = OUTLINE_COLOR;
+  ctx.fill();
+}
+
+/** The hopper on its stand, holding one chunk per Ore of the recipe held, up to a full hopper. */
+function drawHopper(ctx: CanvasRenderingContext2D, chunks: number, oreColor: string) {
+  ctx.fillStyle = STEEL_DARK;
+  ctx.fillRect(HOPPER_LEFT + 6, HOPPER_BOTTOM, 3, FLOOR_Y - HOPPER_BOTTOM);
+  ctx.fillRect(HOPPER_RIGHT - 12, HOPPER_BOTTOM, 3, FLOOR_Y - HOPPER_BOTTOM);
+  // The pipe from the hopper into the machine.
+  ctx.fillRect(HOPPER_RIGHT - 18, HOPPER_BOTTOM - 2, MACHINE_LEFT - HOPPER_RIGHT + 18, 8);
+
+  ctx.beginPath();
+  ctx.moveTo(HOPPER_LEFT, HOPPER_TOP);
+  ctx.lineTo(HOPPER_RIGHT, HOPPER_TOP);
+  ctx.lineTo(HOPPER_RIGHT - 8, HOPPER_BOTTOM);
+  ctx.lineTo(HOPPER_LEFT + 8, HOPPER_BOTTOM);
+  ctx.closePath();
+  ctx.fillStyle = "#1c1814";
+  ctx.fill();
+
+  // Chunks fill the hopper from the bottom up, in rows that widen with it.
+  const rows = [4, 5, 6];
+  let drawn = 0;
+  rows.forEach((perRow, row) => {
+    const y = HOPPER_BOTTOM - 6 - row * 9;
+    const halfWidth = (HOPPER_RIGHT - HOPPER_LEFT) / 2 - 10 + row * 2.5;
+    const centre = (HOPPER_LEFT + HOPPER_RIGHT) / 2;
+    for (let i = 0; i < perRow && drawn < chunks; i++, drawn++) {
+      const x = centre - halfWidth + ((i + 0.5) * 2 * halfWidth) / perRow;
+      drawOreChunk(ctx, x, y + (i % 2) * 1.5, 3.6, oreColor);
+    }
+  });
+
+  ctx.beginPath();
+  ctx.moveTo(HOPPER_LEFT, HOPPER_TOP);
+  ctx.lineTo(HOPPER_RIGHT, HOPPER_TOP);
+  ctx.lineTo(HOPPER_RIGHT - 8, HOPPER_BOTTOM);
+  ctx.lineTo(HOPPER_LEFT + 8, HOPPER_BOTTOM);
+  ctx.closePath();
+  ctx.strokeStyle = STEEL_LIGHT;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawGear(ctx: CanvasRenderingContext2D, angle: number) {
+  const teeth = 8;
+  ctx.save();
+  ctx.translate(GEAR_X, GEAR_Y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  for (let i = 0; i < teeth * 2; i++) {
+    const reach = i % 2 === 0 ? GEAR_RADIUS : GEAR_RADIUS - 3;
+    const from = (i * Math.PI) / teeth - 0.12;
+    const to = ((i + 1) * Math.PI) / teeth + 0.12;
+    ctx.arc(0, 0, reach, from, to);
+  }
+  ctx.closePath();
+  ctx.fillStyle = STEEL_LIGHT;
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = STEEL_DARK;
+  ctx.fillRect(-GEAR_RADIUS + 4, -1, 2 * GEAR_RADIUS - 8, 2);
+  ctx.beginPath();
+  ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMachine(
+  ctx: CanvasRenderingContext2D,
+  status: MachineStatus,
+  recipe: FactoryRecipe | undefined,
+  progress: number,
+  gearAngle: number,
+  now: number,
+) {
+  // Chimney, then the body over its foot.
+  ctx.fillStyle = STEEL_DARK;
+  ctx.fillRect(140, 44, 10, MACHINE_TOP - 44);
+  ctx.fillStyle = STEEL;
+  ctx.fillRect(138, 42, 14, 4);
+
+  ctx.fillStyle = STEEL;
+  ctx.fillRect(MACHINE_LEFT, MACHINE_TOP, MACHINE_RIGHT - MACHINE_LEFT, FLOOR_Y - MACHINE_TOP);
+  ctx.fillStyle = STEEL_LIGHT;
+  ctx.fillRect(MACHINE_LEFT, MACHINE_TOP, MACHINE_RIGHT - MACHINE_LEFT, 3);
+  ctx.fillStyle = STEEL_DARK;
+  ctx.fillRect(MACHINE_LEFT, FLOOR_Y - 6, MACHINE_RIGHT - MACHINE_LEFT, 6);
+  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(MACHINE_LEFT + 0.5, MACHINE_TOP + 0.5, MACHINE_RIGHT - MACHINE_LEFT - 1, FLOOR_Y - MACHINE_TOP - 1);
+  ctx.fillStyle = STEEL_DARK;
+  for (const [x, y] of [
+    [MACHINE_LEFT + 4, MACHINE_TOP + 7],
+    [MACHINE_RIGHT - 5, MACHINE_TOP + 7],
+    [MACHINE_LEFT + 4, FLOOR_Y - 10],
+    [MACHINE_RIGHT - 5, FLOOR_Y - 10],
+  ] as const) {
+    ctx.fillRect(x, y, 1.5, 1.5);
+  }
+
+  drawGear(ctx, gearAngle);
+
+  // The window shows the Part the recipe makes, or a question mark while the slot has no recipe.
+  ctx.fillStyle = "#171c21";
+  ctx.fillRect(WINDOW_LEFT, WINDOW_TOP, WINDOW_SIZE, WINDOW_SIZE);
+  ctx.strokeStyle = STEEL_LIGHT;
+  ctx.strokeRect(WINDOW_LEFT - 0.5, WINDOW_TOP - 0.5, WINDOW_SIZE + 1, WINDOW_SIZE + 1);
+  const windowX = WINDOW_LEFT + WINDOW_SIZE / 2;
+  const windowY = WINDOW_TOP + WINDOW_SIZE / 2;
+  if (recipe) {
+    ctx.globalAlpha = status === "running" ? 1 : 0.55;
+    drawPart(ctx, windowX, windowY, 6.5, PART_COLORS[recipe.part]);
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.font = "bold 14px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#8a7a68";
+    ctx.fillText("?", windowX, windowY + 1);
+  }
+
+  // How far the Part being made has come.
+  const barTop = WINDOW_TOP + WINDOW_SIZE + 5;
+  ctx.fillStyle = "#171c21";
+  ctx.fillRect(WINDOW_LEFT, barTop, WINDOW_SIZE, 4);
+  ctx.fillStyle = STATUS_COLORS[status === "idle" ? "idle" : "running"];
+  ctx.fillRect(WINDOW_LEFT, barTop, WINDOW_SIZE * progress, 4);
+
+  // The lamp: steady green while running, blinking red while starved, dark while idle.
+  const lit = status === "running" || (status === "starved" && Math.floor(now / BLINK_MS) % 2 === 0);
+  ctx.beginPath();
+  ctx.arc(LAMP_X, LAMP_Y, 5, Math.PI, 0);
+  ctx.fillStyle = lit ? STATUS_COLORS[status] : STATUS_COLORS.idle;
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.stroke();
+  if (lit) {
+    const glow = ctx.createRadialGradient(LAMP_X, LAMP_Y - 2, 0, LAMP_X, LAMP_Y - 2, 18);
+    glow.addColorStop(0, `${STATUS_COLORS[status]}88`);
+    glow.addColorStop(1, `${STATUS_COLORS[status]}00`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(LAMP_X - 18, LAMP_Y - 20, 36, 36);
+  }
+
+  // The chute down to the tray.
+  ctx.strokeStyle = STEEL_DARK;
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(CHUTE_START_X, CHUTE_START_Y);
+  ctx.lineTo(CHUTE_END_X, CHUTE_END_Y);
+  ctx.stroke();
+  ctx.lineCap = "butt";
+}
+
+/** Smoke from the chimney while the machine runs. */
+function drawSmoke(ctx: CanvasRenderingContext2D, now: number) {
+  const period = 1800;
+  for (let puff = 0; puff < 3; puff++) {
+    const t = ((now + (puff * period) / 3) % period) / period;
+    ctx.globalAlpha = 0.45 * (1 - t);
+    ctx.fillStyle = "#a59c92";
+    ctx.beginPath();
+    ctx.arc(145 + Math.sin(t * 5 + puff) * 3 + t * 6, 40 - t * 30, 3 + t * 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** The first `count` Parts held, at most a full tray, one entry per Part. */
+function trayParts(game: GameState, count: number): PartId[] {
+  const parts: PartId[] = [];
+  for (const held of selectParts(game)) {
+    for (let i = 0; i < held.count && parts.length < Math.min(count, TRAY_PARTS); i++) parts.push(held.part);
+  }
+  return parts;
+}
+
+/** The tray with the Parts on it. */
+function drawTray(ctx: CanvasRenderingContext2D, parts: readonly PartId[]) {
+  ctx.fillStyle = "#4d3a28";
+  ctx.fillRect(TRAY_LEFT, FLOOR_Y - 5, TRAY_RIGHT - TRAY_LEFT, 5);
+  ctx.fillStyle = "#6b5138";
+  ctx.fillRect(TRAY_LEFT, FLOOR_Y - 5, TRAY_RIGHT - TRAY_LEFT, 1.5);
+  parts.forEach((part, index) => {
+    const row = Math.floor(index / 6);
+    const x = TRAY_LEFT + 5 + (index % 6) * 8.4 + row * 4.2;
+    drawPart(ctx, x, FLOOR_Y - 9 - row * 7.5, 4, PART_COLORS[part]);
+  });
+}
+
+/** A Part sliding down the chute onto the tray; false once it has landed. */
+function drawSlidingPart(ctx: CanvasRenderingContext2D, sliding: SlidingPart, now: number): boolean {
+  const t = (now - sliding.start) / PART_SLIDE_MS;
+  if (t >= 1) return false;
+  const eased = easeOut(Math.max(0, t));
+  const x = CHUTE_START_X + (CHUTE_END_X + 6 - CHUTE_START_X) * eased;
+  const y = CHUTE_START_Y - 4 + (CHUTE_END_Y - CHUTE_START_Y) * eased;
+  drawPart(ctx, x, y, 4, PART_COLORS[sliding.part]);
+  return true;
+}
+
+/** What the machine is doing, in one short line under it. */
+function caption(status: MachineStatus, recipe: FactoryRecipe | undefined): string {
+  if (status === "idle" || !recipe) return "No recipe";
+  if (status === "starved") return `Needs ${recipe.inputs.map(({ count, name }) => `${count} ${name}`).join(", ")}`;
+  return `Making ${recipe.name}`;
+}
+
+function drawCaption(ctx: CanvasRenderingContext2D, text: string, color: string) {
+  ctx.font = "bold 8px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = OUTLINE_COLOR;
+  const x = (MACHINE_LEFT + MACHINE_RIGHT) / 2;
+  ctx.strokeText(text, x, FLOOR_Y + 8);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, FLOOR_Y + 8);
+}
+
+/**
+ * The Factory Scene: the machine in its slot, Ore in the hopper beside it,
+ * and the Parts it makes sliding out onto a tray. The lamp, the gear and the
+ * window show at a glance whether it is running, idle or starved.
+ */
+export function createFactoryScene(): Scene {
+  let gearAngle = 0;
+  let lastFrame: number | null = null;
+  let seenMade: number | null = null;
+  const sliding: SlidingPart[] = [];
+
+  return {
+    draw(ctx: CanvasRenderingContext2D, game: GameState, width: number, height: number, now: number) {
+      const factory = selectFactory(game);
+      const machine = factory?.machines[0];
+      const recipe = factory?.recipes.find(({ id }) => id === machine?.recipe);
+      const status = machine?.status ?? "idle";
+
+      const sinceFrame = lastFrame === null ? 0 : now - lastFrame;
+      lastFrame = now;
+      if (status === "running") gearAngle += (sinceFrame / GEAR_TURN_MS) * Math.PI * 2;
+
+      // A game that already has Parts made when the Scene opens slides none out for them.
+      const made = factory?.partsMade ?? 0;
+      if (seenMade !== null && made > seenMade && recipe) sliding.push({ part: recipe.part, start: now });
+      seenMade = made;
+
+      const input = recipe?.inputs[0];
+      const held = input ? (selectHeld(game).find(({ find }) => find === input.find)?.count ?? 0) : 0;
+      // A Part still sliding down the chute is not on the tray yet.
+      const partsHeld = selectParts(game).reduce((sum, { count }) => sum + count, 0);
+      const onTray = trayParts(game, partsHeld - sliding.length);
+
+      const { scale, offsetX, offsetY, left, top, right, bottom } = fitWorld(
+        width,
+        height,
+        WORLD_WIDTH,
+        WORLD_HEIGHT,
+        WALL_SHARE,
+      );
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      drawRoom(ctx, left, top, right, bottom);
+      drawHopper(ctx, Math.min(held, HOPPER_CHUNKS), input ? TIER_COLORS[input.tier] : TIER_COLORS.common);
+      drawMachine(ctx, status, recipe, machine?.progress ?? 0, gearAngle, now);
+      if (status === "running") drawSmoke(ctx, now);
+      drawTray(ctx, onTray);
+      for (let i = sliding.length - 1; i >= 0; i--) {
+        if (!drawSlidingPart(ctx, sliding[i]!, now)) sliding.splice(i, 1);
+      }
+      drawCaption(ctx, caption(status, recipe), CAPTION_COLORS[status]);
+
+      ctx.restore();
+    },
+  };
+}

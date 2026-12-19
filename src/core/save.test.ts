@@ -1,6 +1,7 @@
 import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { describe, expect, it } from "vitest";
 import {
+  advance,
   applyCommand,
   deserialise,
   newGame,
@@ -62,7 +63,14 @@ const SAVES_FROM_EVERY_VERSION = [
   },
   {
     version: 5,
-    text: "N4IgbgpgTgzglgewHYgFwFYA0IDGALCHAazRAgEYBDABgGYBOaykbAc0oFsI1QpKkAJgg5oAHOQBs1UbQAsE2tg5wkK1jxAC4rGGllYQAG0owALgDEVA0jgQAHO9ADyUbtggAPR1DgQkOblR9bAEIO1M8NGoQiDCIMyiAX2wCQ2tUUFMVF0DJbBxjAE8AFUoAI0MIUzQAJmwAK0pQgCFY00ra/PtvHNrokDgoZF7UcjqQTjLocwQYeEM0cmwzSigASSEF0aUEZABZExJR5JAzBChCjVsOO0rTCHTx1gRKQwBlU1Xq1H6AVyRDAhiA80ABtAC6JzsQ3uOCyyA0Wh0bxUASuwg4CJ+2H+10xKG2ID4rjQijIdjgOFJiROtkMlThiCQABkEOoMpo4DBbJBXOlMtkSYSCpQSuU7p0QI0Wm0OkEug5nEKkL96dhBsMhQB2bCTaazea1cYrdabPRLECY/aHPQ1Gk0oA===",
+    text: "N4IgbgpgTgzglgewHYgFwFYA0IDGALCHAazRAA4IAmAMwgBMAGAQxGwHMmBbCNUKJpHQSc0lMgGYAjAE5KAdgAsDStgAucbrxBQInJnEHQ06BgF9snAwbZa6cNjDTTx2ADZMYqgGIG6pHAgADoHQAPI6rCAQAB4hUHAQSDg8qM7YdBCBqnhoDOkQmRCeueYgBK5+qKDqSOEp4li4QXF1xmTYcFDIraiUCtg47gCeACpMAEauEKpoLiBc49BeCDDwrqLY48gQXq4ArqopkqWeCFBDWgGcgVOHlY1sCEyuAMqqTFAzqHkge0iuCGI9DQAG0QNQmDhVGcLgBdUqBLqHKGIFBVEB2BwvAzJS7CTjIXLYP5XAlo9raD4pCmZOA4JziUwnZJIFKgAwANQSAHdSBCoTCQKV+dDzlo9PgDEVQXxCHAQv5mtAAOqdHjYREINg6VaiJRmWEWJgZXhMjUfVSOKpM0xAA===",
+    digs: 93,
+    held: { copperOre: 58, tinOre: 35, ironOre: 24, amberFossil: 2, boneFlute: 1, clayTablet: 3 },
+    mission: 6,
+  },
+  {
+    version: 6,
+    text: "N4IgbgpgTgzglgewHYgFwDYA0IDGALCHAazRADMIAGdHAZhwCYRsBzAQwFsI1Qo2kAJgg5oAHAEZ0lUbQAs6WtgAucLjxBQIHNnEHQ0cgL7YOu3S3UC4LGGlkBWbABs2MJQDFdA0jgQAHP2gAeU1mEAgAD0CoOAgkHG5UB2wBCD8lPDRKFIg0iDcs4xACJ29UUBUkEMTJbBwXAE8AFTYAIycIJTQGbAArNlSAIVylDu66/2jq7uyQOChkadRxHpBOVuh3BBh4JzRxbDc2KABJIT3lkwRkAFlXEmWitwQoBvVfDj8OpQgy1ZYEGwnABlJTHLqoWYAVyQTgQxF+aAA2gBdIp+BY/HAqZCWawwYG6BLvYQcXGQ7Awj5klCXDTHRKKcJ+OA4AyGJ4JJCJUC6ABqsQA7qRTEhzCAimQ2NiXm9yiBtPhdPlkbxCHBAmgkFCnE5sBiECxNDtCiiTAMeRz9eDbOUir5dYQcUgADKGvEwXyQTRlCq6JYHXCNFrtTrjED9IYjMZJCYBYKhVDa3XYeaLRMAdmw6022123VWR1O5zsgbJt3udgYHI5QA",
     digs: 45,
     held: {
       copperOre: 20,
@@ -138,7 +146,8 @@ function load(text: string): GameState {
 
 describe("save", () => {
   it("survives serialise and deserialise unchanged", () => {
-    for (const game of [newGame(11), dig(newGame(11), 1), dig(newGame(12), 250)]) {
+    const games = [newGame(11), dig(newGame(11), 1), dig(newGame(12), 250), advance(dig(newGame(12), 250), 1234)];
+    for (const game of games) {
       const text = serialise(game);
 
       expect(typeof text).toBe("string");
@@ -210,7 +219,7 @@ describe("save", () => {
     },
   );
 
-  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 5))(
+  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 6))(
     "loads a version $version save, from before the Collection Log, with every Find it holds discovered by no Dig",
     (save) => {
       const game = load(save.text);

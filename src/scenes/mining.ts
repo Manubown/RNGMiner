@@ -3,7 +3,7 @@ import { drawDepthGauge } from "./depthGauge";
 import { drawFindPicture } from "./findPicture";
 import { layerLook, type LayerLook } from "./layerLooks";
 import { OUTLINE_COLOR, TIER_COLORS } from "./palette";
-import type { Scene } from "./scene";
+import { fitWorld, type Scene } from "./scene";
 
 // The Scene is laid out in a fixed world, scaled to fit the canvas; the cave
 // and the floor stretch to fill whatever space is left around it, the cave
@@ -576,13 +576,13 @@ export function createMiningScene(): Scene {
       }
       while (shownFinds.length > 0 && now - shownFinds[0]!.start > FIND_FADE_END_MS) shownFinds.shift();
 
-      const scale = Math.min(width / WORLD_WIDTH, height / WORLD_HEIGHT);
-      const offsetX = (width - WORLD_WIDTH * scale) / 2;
-      const offsetY = (height - WORLD_HEIGHT * scale) * CAVE_SHARE;
-      const left = -offsetX / scale;
-      const top = -offsetY / scale;
-      const right = (width - offsetX) / scale;
-      const bottom = (height - offsetY) / scale;
+      const { scale, offsetX, offsetY, left, top, right, bottom } = fitWorld(
+        width,
+        height,
+        WORLD_WIDTH,
+        WORLD_HEIGHT,
+        CAVE_SHARE,
+      );
 
       ctx.save();
       ctx.translate(offsetX, offsetY);

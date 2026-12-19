@@ -16,6 +16,11 @@ const OTHER_COMMANDS: {
     { type: "goToLayer", depth: 1 },
     { type: "goToLayer", depth: 0 },
   ],
+  showScene: [
+    { type: "showScene", track: "factory" },
+    { type: "showScene", track: "mining" },
+  ],
+  assignRecipe: [{ type: "assignRecipe", machine: 0, recipe: "copperWire" }],
 };
 
 /** Digs `digs` times, applying `between` after every Dig: the game after, and the Find of each Dig. */

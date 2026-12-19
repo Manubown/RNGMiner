@@ -23,7 +23,17 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
   // 3 → 4: bad-luck protection. An older game counts the Digs towards every
   // tier's ceiling from 0, as in a new game.
   (game) => ({ ...game, protection: { digsSince: { common: 0, uncommon: 0, rare: 0, epic: 0 } } }),
-  // 4 → 5: the Collection Log. Every Find an older game holds is discovered;
+  // 4 → 5: Time and the Factory. An older game carries no time over, has the
+  // Mining Scene in view and holds no Parts; its Factory has made nothing and
+  // has one machine slot without a recipe.
+  (game) => ({
+    ...game,
+    time: { remainder: 0 },
+    scene: { inView: "mining" },
+    factory: { machines: [{ recipe: null, progress: 0 }], made: {} },
+    parts: {},
+  }),
+  // 5 → 6: the Collection Log. Every Find an older game holds is discovered;
   // which Dig discovered it is unknown, so none is named.
   (game) => ({
     ...game,

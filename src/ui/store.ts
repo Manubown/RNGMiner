@@ -1,6 +1,9 @@
 import { create } from "zustand";
-import { applyCommand, deserialise, newGame, type Command, type GameState } from "../core";
+import { advance, applyCommand, deserialise, newGame, type Command, type GameState } from "../core";
 import { loadStoredGame } from "./browserSave";
+
+/** How often the running game is advanced while the page is open, in milliseconds. */
+const CLOCK_MS = 100;
 
 interface GameStore {
   readonly game: GameState;
@@ -24,6 +27,21 @@ export const useGameStore = create<GameStore>()((set) => ({
     return null;
   },
 }));
+
+/**
+ * Advances the running game by the time that passes while the page is open.
+ * The core never reads the clock; this loop tells it how much time has passed.
+ */
+export function startClock(): void {
+  let last = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    // A clock set back counts as no time passing.
+    const elapsed = Math.max(0, now - last);
+    last = now;
+    useGameStore.setState(({ game }) => ({ game: advance(game, elapsed) }));
+  }, CLOCK_MS);
+}
 
 /** Reads the running game through a core selector, re-rendering when the game changes. */
 export function useGame<T>(select: (game: GameState) => T): T {
