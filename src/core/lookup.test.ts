@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { applyCommand, CONTENT, newGame, selectLookups, type Content, type GameState, type Resource } from ".";
+
+/**
+ * The shipped first two layers, renamed, the second needing Mining level 2;
+ * a recipe of the test's own; and a first Story Mission that unlocks the
+ * Factory after 10 Digs.
+ */
+const content: Content = {
+  ...CONTENT,
+  storyChain: [
+    { goal: { kind: "dig", count: 10 }, reward: { finds: {} }, unlocks: ["factory"] },
+    { goal: { kind: "dig", count: 1000 }, reward: { finds: {} } },
+  ],
+  layers: [
+    { ...CONTENT.layers[0]!, name: "Top" },
+    { ...CONTENT.layers[1]!, name: "Below", requirements: [{ kind: "miningLevel", level: 2 }] },
+  ],
+  recipes: { wire: { part: "copperWire", inputs: { copperOre: 2, tinOre: 1 }, ms: 1000 } },
+};
+
+function lookUp(game: GameState, resource: Resource) {
+  return selectLookups(game, content).find(
+    (lookup) => lookup.resource.kind === resource.kind && lookup.resource.id === resource.id,
+  );
+}
+
+function dig(game: GameState, times: number): GameState {
+  for (let i = 0; i < times; i++) game = applyCommand(game, { type: "dig" }, content);
+  return game;
+}
+
+const TIN: Resource = { kind: "find", id: "tinOre" };
+const RUNE_TABLET: Resource = { kind: "find", id: "runeTablet" };
+const COPPER_WIRE: Resource = { kind: "part", id: "copperWire" };
+const MAKE_WIRE = { track: "factory", text: "Make Copper Wire from 2 Copper Ore, 1 Tin Ore" };
+
+describe("looking up a Find or a Part", () => {
+  it("shows where a Find comes from and what uses it, only in what the player has unlocked", () => {
+    const start = newGame(1);
+    expect(lookUp(start, TIN)).toEqual({
+      resource: TIN,
+      name: "Tin Ore",
+      what: "Common Ore",
+      from: [{ track: "mining", text: "Dig in Top" }],
+      usedFor: [],
+    });
+    expect(lookUp(start, RUNE_TABLET)).toBeUndefined();
+
+    const factoryUnlocked = dig(start, 10);
+    expect(lookUp(factoryUnlocked, TIN)?.usedFor).toEqual([MAKE_WIRE]);
+
+    const below = applyCommand(factoryUnlocked, { type: "goDeeper" }, content);
+    expect(lookUp(below, TIN)?.from).toEqual([
+      { track: "mining", text: "Dig in Top" },
+      { track: "mining", text: "Dig in Below" },
+    ]);
+    expect(lookUp(below, RUNE_TABLET)).toMatchObject({
+      name: "Rune Tablet",
+      what: "Rare Relic",
+      from: [{ track: "mining", text: "Dig in Below" }],
+      usedFor: [],
+    });
+  });
+
+  it("shows a Part only once the Track that makes it is unlocked, with the recipe it comes from", () => {
+    const start = newGame(1);
+    expect(lookUp(start, COPPER_WIRE)).toBeUndefined();
+
+    expect(lookUp(dig(start, 10), COPPER_WIRE)).toEqual({
+      resource: COPPER_WIRE,
+      name: "Copper Wire",
+      what: "Tier 1 Part",
+      from: [MAKE_WIRE],
+      usedFor: [],
+    });
+  });
+});

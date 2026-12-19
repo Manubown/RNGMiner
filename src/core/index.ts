@@ -20,6 +20,7 @@ export {
   type LastDig,
   type TierLuck,
 } from "./selectors";
+export { selectCollectionLog, type CollectionLog, type CollectionLogEntry } from "./selectors";
 export { selectLayers, selectMiningLevel, type Layer, type RequirementStatus } from "./selectors";
 export {
   selectActiveMission,
@@ -38,4 +39,7 @@ export {
   type RecipeInput,
   type TrackScene,
 } from "./selectors";
+export type { HubItem, HubStatus } from "./hub";
+export type { Resource } from "./lookup";
+export { selectHub, selectLookups, type HubTrack, type Lookup, type ResourceLink } from "./selectors";
 export { selectContracts, type ActiveContract, type TrackContracts } from "./selectors";

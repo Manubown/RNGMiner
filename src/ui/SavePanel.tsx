@@ -3,7 +3,7 @@ import { serialise } from "../core";
 import { useGameStore } from "./store";
 
 /** Export the save as text to take to another device, or import text brought from one. */
-export function SavePanel({ onClose }: { onClose: () => void }) {
+export function SavePanel() {
   const importSave = useGameStore((store) => store.importSave);
   const [text, setText] = useState("");
   const [note, setNote] = useState("Your game saves itself in this browser.");
@@ -22,13 +22,7 @@ export function SavePanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <section className="sheet" aria-label="Save">
-      <header>
-        <h2>Save</h2>
-        <button type="button" className="close" aria-label="Close" onClick={onClose}>
-          ×
-        </button>
-      </header>
+    <>
       <textarea
         ref={textRef}
         value={text}
@@ -48,6 +42,6 @@ export function SavePanel({ onClose }: { onClose: () => void }) {
       <p className="note" role="status">
         {note}
       </p>
-    </section>
+    </>
   );
 }

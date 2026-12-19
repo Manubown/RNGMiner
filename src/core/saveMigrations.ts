@@ -33,7 +33,13 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
     factory: { machines: [{ recipe: null, progress: 0 }], made: {} },
     parts: {},
   }),
-  // 5 → 6: Contracts. No Track of an older game has offered one yet, and its
+  // 5 → 6: the Collection Log. Every Find an older game holds is discovered;
+  // which Dig discovered it is unknown, so none is named.
+  (game) => ({
+    ...game,
+    collectionLog: { discovered: Object.fromEntries(Object.keys(game.held as SavedGame).map((find) => [find, null])) },
+  }),
+  // 6 → 7: Contracts. No Track of an older game has offered one yet, and its
   // count of each Find Digs have yielded starts from 0: a goal only counts the
   // Finds yielded once it is set.
   (game) => ({ ...game, mining: { ...(game.mining as SavedGame), found: {} }, contracts: {} }),

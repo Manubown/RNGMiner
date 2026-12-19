@@ -6,6 +6,7 @@ import {
   deserialise,
   newGame,
   selectActiveMission,
+  selectCollectionLog,
   selectHeld,
   selectLastDig,
   selectLayers,
@@ -66,6 +67,22 @@ const SAVES_FROM_EVERY_VERSION = [
     digs: 93,
     held: { copperOre: 58, tinOre: 35, ironOre: 24, amberFossil: 2, boneFlute: 1, clayTablet: 3 },
     mission: 6,
+  },
+  {
+    version: 6,
+    text: "N4IgbgpgTgzglgewHYgFwDYA0IDGALCHAazRADMIAGdHAZhwCYRsBzAQwFsI1Qo2kAJgg5oAHAEZ0lUbQAs6WtgAucLjxBQIHNnEHQ0cgL7YOu3S3UC4LGGlkBWbABs2MJQDFdA0jgQAHP2gAeU1mEAgAD0CoOAgkHG5UB2wBCD8lPDRKFIg0iDcs4xACJ29UUBUkEMTJbBwXAE8AFTYAIycIJTQGbAArNlSAIVylDu66/2jq7uyQOChkadRxHpBOVuh3BBh4JzRxbDc2KABJIT3lkwRkAFlXEmWitwQoBvVfDj8OpQgy1ZYEGwnABlJTHLqoWYAVyQTgQxF+aAA2gBdIp+BY/HAqZCWawwYG6BLvYQcXGQ7Awj5klCXDTHRKKcJ+OA4AyGJ4JJCJUC6ABqsQA7qRTEhzCAimQ2NiXm9yiBtPhdPlkbxCHBAmgkFCnE5sBiECxNDtCiiTAMeRz9eDbOUir5dYQcUgADKGvEwXyQTRlCq6JYHXCNFrtTrjED9IYjMZJCYBYKhVDa3XYeaLRMAdmw6022123VWR1O5zsgbJt3udgYHI5QA",
+    digs: 45,
+    held: {
+      copperOre: 20,
+      tinOre: 16,
+      ironOre: 12,
+      amberFossil: 1,
+      clayTablet: 2,
+      jadeBeetle: 2,
+      starIdol: 1,
+      moonMask: 1,
+    },
+    mission: 3,
   },
 ];
 
@@ -199,6 +216,19 @@ describe("save", () => {
       const game = load(save.text);
 
       expect(selectOdds(game).map(({ digsSince }) => digsSince)).toEqual(selectOdds(newGame(1)).map(() => 0));
+    },
+  );
+
+  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 6))(
+    "loads a version $version save, from before the Collection Log, with every Find it holds discovered by no Dig",
+    (save) => {
+      const game = load(save.text);
+      const log = selectCollectionLog(game);
+
+      expect(log.entries.flatMap((entry) => (entry.discovered ? [entry.find] : [])).sort()).toEqual(
+        Object.keys(save.held).sort(),
+      );
+      expect(selectLastDig(game)?.firstDiscovery).toBe(false);
     },
   );
 
