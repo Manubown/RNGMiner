@@ -1,11 +1,13 @@
 import { automationUnlocked, canBuild, costOf, runningAutomationUnlocked } from "./automation";
 import { CONTENT, type Content } from "./content";
+import type { Character } from "./content/characters";
 import type { AutomationId } from "./content/automations";
 import { FIND_IDS, FINDS, type FindId } from "./content/finds";
 import { PART_IDS, PARTS, type PartId } from "./content/parts";
 import { RARITY_TIERS, type FindKind, type TierId } from "./content/rarityTiers";
 import type { Requirement } from "./content/requirements";
 import { TRACK_IDS, TRACKS, type TrackId } from "./content/tracks";
+import { contractGoal, contractReward } from "./contracts";
 import { inputsOf, machineStatus, recipeOf, type MachineStatus } from "./factory";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
@@ -14,7 +16,7 @@ import { heldCount, resourceKindText, resourceName, unlockedFlows, type Resource
 import { canGoDeeper, currentLayer } from "./layers";
 import { storageCap } from "./mining";
 import { miningLevel, type MiningLevel } from "./miningLevel";
-import { goalProgress, goalText, rewardText } from "./missions";
+import { goalProgress, goalText, goalTrack, rewardText } from "./missions";
 import { requirementMet, requirementText } from "./requirements";
 import { trackUnlocked } from "./tracks";
 
@@ -184,18 +186,25 @@ export interface ActiveMission {
   readonly target: number;
   /** What completing it pays, in one short line; "" if it pays nothing the player can see yet. */
   readonly reward: string;
+  /** The Track that supplies what it asks for. */
+  readonly track: TrackId;
+  /** That Track's character, who hands it out. */
+  readonly character: Character;
 }
 
 /** The one active Story Mission, or null once the chain is complete. */
 export function selectActiveMission(game: GameState, content: Content = CONTENT): ActiveMission | null {
   const mission = content.storyChain[game.story.completed];
   if (!mission) return null;
+  const track = goalTrack(mission.goal);
   return {
     number: game.story.completed + 1,
     goal: goalText(mission.goal),
     progress: goalProgress(game, mission.goal, game.story.goalStart),
     target: mission.goal.count,
     reward: rewardText(mission.reward),
+    track,
+    character: content.characters[track],
   };
 }
 
@@ -402,4 +411,49 @@ export function selectParts(game: GameState): HeldPart[] {
     if (count > 0) held.push({ part, name: PARTS[part].name, tier: PARTS[part].tier, count });
   }
   return held;
+}
+
+export interface ActiveContract {
+  /** Its id in its Track's pool. */
+  readonly id: string;
+  /** What the goal asks for, in one short line. */
+  readonly goal: string;
+  /** How far the player has come towards `target`. */
+  readonly progress: number;
+  readonly target: number;
+  /** What completing it pays, in one short line. */
+  readonly reward: string;
+  /** The Track that supplies what it asks for: another Track's sends the player there. */
+  readonly from: TrackId;
+}
+
+export interface TrackContracts {
+  readonly track: TrackId;
+  /** The Track's character, who hands out its Contracts. */
+  readonly character: Character;
+  /** How many of the Track's Contracts are complete. */
+  readonly completed: number;
+  /** The Contracts the Track offers now, each in its place. */
+  readonly contracts: readonly ActiveContract[];
+}
+
+/** The Contracts of every Track that offers some, in the order the Tracks unlock; none until Contracts are unlocked. */
+export function selectContracts(game: GameState, content: Content = CONTENT): TrackContracts[] {
+  return TRACK_IDS.flatMap((track) => {
+    const state = game.contracts[track];
+    if (!state) return [];
+    const pool = content.contracts[track];
+    const contracts = state.offered.map(({ id, count, goalStart }) => {
+      const goal = contractGoal(pool[id]!, count);
+      return {
+        id,
+        goal: goalText(goal),
+        progress: goalProgress(game, goal, goalStart),
+        target: count,
+        reward: rewardText(contractReward(pool[id]!, count)),
+        from: goalTrack(goal),
+      };
+    });
+    return [{ track, character: content.characters[track], completed: state.completed, contracts }];
+  });
 }

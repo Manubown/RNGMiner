@@ -1,9 +1,12 @@
 import { AUTOMATIONS, type AutomationDefinition, type AutomationId } from "./automations";
+import { CHARACTERS, type Character } from "./characters";
+import { CONTRACT_POOLS, type Contract } from "./contracts";
 import { LAYERS, type LayerDefinition } from "./layers";
 import type { TierId } from "./rarityTiers";
 import { RECIPES, type Recipe } from "./recipes";
 import { STORY_CHAIN, type StoryMission } from "./storyMissions";
 import { SYSTEMS, type SystemDefinition } from "./systems";
+import type { TrackId } from "./tracks";
 
 /**
  * The content the rules read that a test may replace with its own. Rules that
@@ -25,6 +28,10 @@ export interface Content {
    * automated output piles up. Digs by hand and Mission rewards may go past it.
    */
   readonly storageCaps: Readonly<Record<TierId, number>>;
+  /** Each Track's pool of Contracts, by id. */
+  readonly contracts: Readonly<Record<TrackId, Readonly<Record<string, Contract>>>>;
+  /** Each Track's character, who hands out its Missions. */
+  readonly characters: Readonly<Record<TrackId, Character>>;
 }
 
 /** The content the game ships with. */
@@ -36,4 +43,6 @@ export const CONTENT: Content = {
   automations: AUTOMATIONS,
   autoDigMs: 2000,
   storageCaps: { common: 500, uncommon: 250, rare: 10, epic: 3 },
+  contracts: CONTRACT_POOLS,
+  characters: CHARACTERS,
 };

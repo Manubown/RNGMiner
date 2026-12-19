@@ -39,7 +39,11 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
     ...game,
     collectionLog: { discovered: Object.fromEntries(Object.keys(game.held as SavedGame).map((find) => [find, null])) },
   }),
-  // 6 → 7: Automations and storage caps. An older game has built none, so
+  // 6 → 7: Contracts. No Track of an older game has offered one yet, and its
+  // count of each Find Digs have yielded starts from 0: a goal only counts the
+  // Finds yielded once it is set.
+  (game) => ({ ...game, mining: { ...(game.mining as SavedGame), found: {} }, contracts: {} }),
+  // 7 → 8: Automations and storage caps. An older game has built none, so
   // auto-dig has done no work on a Dig, and every Find it dug was kept.
   (game) => ({
     ...game,

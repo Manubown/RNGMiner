@@ -60,11 +60,17 @@ describe("pacing", () => {
     const { game } = playUntilAutoDig(7);
     const watchingFactory = applyCommand(game, { type: "showScene", track: "factory" });
 
-    const start = performance.now();
-    const later = advance(watchingFactory, 12 * 60 * MINUTE_MS);
-    const took = performance.now() - start;
+    // The fastest of three runs, so that other tests running alongside do not decide it.
+    let fastest = Infinity;
+    let later = watchingFactory;
+    for (let run = 0; run < 3; run++) {
+      const start = performance.now();
+      later = advance(watchingFactory, 12 * 60 * MINUTE_MS);
+      fastest = Math.min(fastest, performance.now() - start);
+    }
 
-    expect(selectFactory(later)?.partsMade).toBeGreaterThan(selectFactory(game)!.partsMade);
-    expect(took).toBeLessThan(500);
+    expect(selectFactory(later)?.partsMade).toBeGreaterThan(selectFactory(game)!.partsMade + 1000);
+    expect(selectAutomations(later)[0]?.built).toBe(true);
+    expect(fastest).toBeLessThan(500);
   });
 });

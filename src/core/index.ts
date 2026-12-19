@@ -2,6 +2,7 @@
 export { summariseAway, type AwaySummary, type GainedFind, type GainedPart } from "./away";
 export { applyCommand, type Command } from "./commands";
 export { CONTENT, type Content } from "./content";
+export type { Character } from "./content/characters";
 export type { AutomationId } from "./content/automations";
 export type { FindId } from "./content/finds";
 export type { PartId } from "./content/parts";
@@ -43,4 +44,5 @@ export {
 export type { HubItem, HubStatus } from "./hub";
 export type { Resource } from "./lookup";
 export { selectHub, selectLookups, type HubTrack, type Lookup, type ResourceLink } from "./selectors";
+export { selectContracts, type ActiveContract, type TrackContracts } from "./selectors";
 export { selectAutomations, type Automation, type AutomationCost } from "./selectors";

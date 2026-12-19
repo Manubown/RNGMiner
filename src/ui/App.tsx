@@ -3,6 +3,7 @@ import { selectScenes, type TrackId } from "../core";
 import type { Scene } from "../scenes/scene";
 import { Automations } from "./Automations";
 import { AwayCard } from "./AwayCard";
+import { ContractStrip } from "./ContractStrip";
 import { LookupProvider } from "./lookup";
 import { MissionCard } from "./MissionCard";
 import { PanelArea } from "./PanelArea";
@@ -16,7 +17,7 @@ import { useWide } from "./useWide";
 /**
  * The Scene in view, with the Scene navigation, the corner buttons and the
  * active Mission over its top, and on return what was gained while away; the
- * dock under it, with the Track's Automations and core actions; and the panel
+ * dock under it, with the Track's Contracts, Automations and core actions; and the panel
  * area, over the bottom of the Scene on a phone held upright and beside it on
  * a wide screen.
  */
@@ -70,6 +71,7 @@ export function App() {
         )}
         <footer className="dock">
           {Info && <Info />}
+          <ContractStrip track={inView} />
           <Automations track={inView} />
           <div className="dock-actions">
             {scenePanels.map(({ id, title, Opener }) => (

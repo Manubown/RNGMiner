@@ -2,11 +2,11 @@ import { buildAutomation } from "./automation";
 import { CONTENT, type Content } from "./content";
 import type { AutomationId } from "./content/automations";
 import type { TrackId } from "./content/tracks";
+import { settleMissions } from "./contracts";
 import { assignRecipe } from "./factory";
 import type { GameState } from "./game";
 import { goDeeper, goToLayer } from "./layers";
 import { dig } from "./mining";
-import { settleStory } from "./story";
 import { showScene } from "./tracks";
 
 /** A player action. The interface changes the game only by applying one. */
@@ -22,11 +22,11 @@ export type Command =
   | { readonly type: "buildAutomation"; readonly automation: AutomationId };
 
 /**
- * The game after the command and any Story Missions it completes; the given
- * game is left unchanged.
+ * The game after the command and any Missions it completes; the given game is
+ * left unchanged.
  */
 export function applyCommand(game: GameState, command: Command, content: Content = CONTENT): GameState {
-  return settleStory(perform(game, command, content), content.storyChain);
+  return settleMissions(perform(game, command, content), content);
 }
 
 function perform(game: GameState, command: Command, content: Content): GameState {

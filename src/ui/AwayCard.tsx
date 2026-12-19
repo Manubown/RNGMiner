@@ -31,7 +31,7 @@ export function AwayCard() {
         {miningLevels > 0 && <> · Mining level +{miningLevels}</>}
       </span>
       <span className="away-gains">
-        {finds.toReversed().map(({ find, name, tier, kind, gained, count: held, cap }) =>
+        {[...finds].reverse().map(({ find, name, tier, kind, gained, count: held, cap }) =>
           kind === "relic" ? (
             <span key={find} className="relic" style={{ borderColor: TIER_COLORS[tier] }}>
               {name}

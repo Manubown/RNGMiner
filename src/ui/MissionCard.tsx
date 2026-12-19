@@ -1,8 +1,19 @@
 import { selectActiveMission, type ActiveMission } from "../core";
+import { CharacterFace } from "./CharacterFace";
 import { useGame } from "./store";
 
-/** A Mission's goal, progress and reward, in at most two lines and a bar. */
-export function MissionProgress({ mission }: { mission: ActiveMission }) {
+/**
+ * A Mission's goal, progress and reward, a Story Mission's or a Contract's,
+ * in at most two lines and a bar. Given the `giver`, the second line names
+ * the character who hands it out.
+ */
+export function MissionProgress({
+  mission,
+  giver,
+}: {
+  mission: Pick<ActiveMission, "goal" | "progress" | "target" | "reward">;
+  giver?: Pick<ActiveMission, "track" | "character">;
+}) {
   return (
     <>
       <p className="mission-goal">
@@ -14,7 +25,14 @@ export function MissionProgress({ mission }: { mission: ActiveMission }) {
       <div className="mission-bar">
         <div style={{ width: `${(100 * mission.progress) / mission.target}%` }} />
       </div>
-      {mission.reward && <p className="mission-reward">Reward: {mission.reward}</p>}
+      {giver ? (
+        <p className="mission-reward">
+          <CharacterFace track={giver.track} character={giver.character} />
+          {mission.reward ? `${giver.character.name} pays ${mission.reward}` : `From ${giver.character.name}`}
+        </p>
+      ) : (
+        mission.reward && <p className="mission-reward">Reward: {mission.reward}</p>
+      )}
     </>
   );
 }
@@ -27,7 +45,7 @@ export function MissionCard() {
   return (
     // Keyed by Mission, so a newly active Mission plays the card's entrance again.
     <aside key={mission.number} className="mission" aria-live="polite">
-      <MissionProgress mission={mission} />
+      <MissionProgress mission={mission} giver={mission} />
     </aside>
   );
 }

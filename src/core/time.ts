@@ -1,10 +1,11 @@
 import { runningAutomationBuilt } from "./automation";
 import { CONTENT, type Content } from "./content";
 import type { TrackId } from "./content/tracks";
+import { settleMissions } from "./contracts";
 import { nextPartIn, stepFactory } from "./factory";
 import type { GameState } from "./game";
 import { nextAutoDigIn, stepMining } from "./mining";
-import { settleStory } from "./story";
+import { countsChanged } from "./missions";
 
 /**
  * The length of one step, in milliseconds. Time moves the game one whole step
@@ -71,25 +72,27 @@ export function advanceWhileClosed(game: GameState, ms: number, content: Content
 
 /**
  * Moves the game one step at a time. A run of steps in which every Track that
- * moves only gets further through its work changes nothing a Story Mission,
- * another Track or the player can see, so the run is taken at once: the game
- * after it is the same, and a long span takes as many turns of this loop as
- * there are Digs and Parts in it rather than steps.
+ * moves only gets further through its work changes no count a Mission reads,
+ * nothing another Track uses and nothing the player can see, so the run is
+ * taken at once: the game after it is the same, and a long span takes as many
+ * turns of this loop as there are Digs and Parts in it rather than steps.
  */
 function advanceWith(game: GameState, ms: number, inView: TrackId | null, content: Content): GameState {
   let remainder = game.time.remainder + ms;
-  // The first step is always taken whole: it pays any Story Mission the game came in with already complete.
-  let settled = false;
+  // The first step is always taken whole, as it may settle a Mission the game
+  // came in with already complete; after it, no step of a quiet run would
+  // complete a Mission either.
+  let stepped = false;
   while (remainder >= STEP_MS) {
     const moving = TIMED_TRACKS.filter(({ track }) => trackAdvances(game, track, inView, content));
-    const quietSteps = settled ? Math.min(Math.floor(remainder / STEP_MS), stepsBeforeChange(game, moving, content)) : 0;
+    const quietSteps = stepped ? Math.min(Math.floor(remainder / STEP_MS), stepsBeforeChange(game, moving, content)) : 0;
     if (quietSteps > 0) {
       for (const track of moving) game = track.step(game, quietSteps * STEP_MS, content);
       remainder -= quietSteps * STEP_MS;
     } else {
       game = step(game, moving, content);
       remainder -= STEP_MS;
-      settled = true;
+      stepped = true;
     }
   }
   return { ...game, time: { remainder } };
@@ -102,8 +105,10 @@ function stepsBeforeChange(game: GameState, moving: readonly TimedTrack[], conte
   return steps;
 }
 
-/** One step: every Track that moves now moves, then any Story Mission this completes is paid. */
+/** One step: every Track that moves now moves, then any Mission this completes is paid. */
 function step(game: GameState, moving: readonly TimedTrack[], content: Content): GameState {
+  const before = game;
   for (const track of moving) game = track.step(game, STEP_MS, content);
-  return settleStory(game, content.storyChain);
+  // Most steps only move work along; settling then would find nothing to complete.
+  return countsChanged(before, game) ? settleMissions(game, content) : game;
 }

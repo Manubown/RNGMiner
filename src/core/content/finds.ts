@@ -1,4 +1,4 @@
-import type { TierId } from "./rarityTiers";
+import type { RelicTierId, TierId } from "./rarityTiers";
 
 export interface FindDefinition {
   readonly name: string;
@@ -26,6 +26,9 @@ export const FINDS = {
 } as const satisfies Record<string, FindDefinition>;
 
 export type FindId = keyof typeof FINDS;
+
+/** Every Find that is Ore rather than a Relic. */
+export type OreId = { [F in FindId]: (typeof FINDS)[F]["tier"] extends RelicTierId ? never : F }[FindId];
 
 /** Every Find id, in the order of `FINDS`. */
 export const FIND_IDS = Object.keys(FINDS) as FindId[];
