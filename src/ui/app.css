@@ -1,0 +1,142 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #17120e;
+  color: #f1e6d6;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overscroll-behavior: none;
+}
+
+/* Phone first: the Scene fills the screen above a short panel. */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+/* The canvas is laid over its box, so its pixel size never feeds back into the layout. */
+.scene {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  background: #221a14;
+  border-top: 2px solid #3a2c22;
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8957f;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.chips li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chips b {
+  font-variant-numeric: tabular-nums;
+}
+
+.held {
+  max-height: 4.5em;
+  overflow-y: auto;
+}
+
+.empty {
+  color: #8a7a68;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.dig {
+  margin-top: 4px;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  background: #e9c23f;
+  color: #2a1d0e;
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dig:active {
+  transform: translateY(2px);
+  background: #d6ad2c;
+}
+
+.dig:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 2px;
+}
+
+/* Wide screens: the Scene and the panel side by side. */
+@media (min-width: 800px) and (min-aspect-ratio: 1/1) {
+  .app {
+    flex-direction: row;
+  }
+
+  .panel {
+    flex: none;
+    width: 300px;
+    box-sizing: border-box;
+    padding: 20px;
+    border-top: none;
+    border-left: 2px solid #3a2c22;
+  }
+
+  .held {
+    flex: 1;
+    max-height: none;
+    align-content: flex-start;
+  }
+}

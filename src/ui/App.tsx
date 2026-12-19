@@ -1,3 +1,15 @@
+import { useState } from "react";
+import { createMiningScene } from "../scenes/mining";
+import { MiningPanel } from "./MiningPanel";
+import { SceneCanvas } from "./SceneCanvas";
+
 export function App() {
-  return <h1>RNGMiner</h1>;
+  const [scene] = useState(createMiningScene);
+
+  return (
+    <main className="app">
+      <SceneCanvas scene={scene} />
+      <MiningPanel />
+    </main>
+  );
 }
