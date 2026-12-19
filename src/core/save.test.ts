@@ -84,6 +84,21 @@ const SAVES_FROM_EVERY_VERSION = [
     },
     mission: 3,
   },
+  {
+    version: 7,
+    text: "N4IgbgpgTgzglgewHYgFwHYA0IDGALCHAazRACYAjHAVgAYA2WgExGwHMBDAWwjVCg5ImCLmgCMdACxkAHNXnVsAFzg8+IKBC4c4Q6GloBfbF12626pnDYxxtSdgA2HGEoBiulqhAqkAeU1WEAAzBABXIXUAKw4mCAAhCAglR15UMWVdALTJDNwEAAcC6Gy0AGZFEDgoZFLUMjzXDigASWFHcWwcZwBPABUOClSlcuxuCmg3BBh4DvrjEAgAD2KoOAgkHDSxe2w4gqU8Az2k4tcDBYJHL1AYuMTk1M6fLMDUajycQtW6vOrat4NbBNVrtZ7dDj9QbDUYgcaTaazNBkBauBBQHrqL5cArDCBeLAgNgIDiOADKSmaI1QtGwEUcCGI+LQAG0QhwcEp0ZiusglAJObYALoLAo1JSEFTISzWGBk3RbLEiLjSml0zbK1VkbACN4ORYFOA4NAATjKhlRWyQaVAugAausAO6kUxIcwgBbBDlcjHqbT4XQQWyoFn8QhwYqkL5FaAAdWqvGwYoQbE0MwuQpMsRt+RjUHjgPNoqpwdA0dWBbSZHNvMcqU5iCQABkUzKYF9IJobiA7gkkiltpl/IDeXm6mVsP9h2lCSC2gg5mJPr0BkNkuJCfCoFMZnA5pIZBbeUh+d7SyBXe7UKAEMFgtBmSHbV4QDA8HBgiNeRFqZJaUSSXJSkoGpE0TWMZ9SE0RwjVsb8T2RdhAIpKk0HoQxMxAa0lmpbV8hxPEvCMbAvU5bl1Fve8u1ZSDvEdBMAjiKAgi+H80EJYlSRQkDkRRTBaNzVY3CSFh4OpMQZCQrjgOpMpJAw7BsNw3kCOSR8jAtQwgA=",
+    digs: 104,
+    held: {
+      copperOre: 1,
+      tinOre: 51,
+      ironOre: 21,
+      amberFossil: 2,
+      clayTablet: 3,
+      jadeBeetle: 1,
+      starIdol: 1,
+    },
+    mission: 8,
+  },
 ];
 
 /** The game after `digs` more Digs. */
