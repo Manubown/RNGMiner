@@ -1,5 +1,6 @@
+import { countDig } from "./badLuckProtection";
 import { FIND_TABLE } from "./content/findTable";
-import type { FindId } from "./content/finds";
+import { FINDS, type FindId } from "./content/finds";
 import { rollFind } from "./findRoll";
 import type { GameState } from "./game";
 import { randomValue, stepRandom } from "./random";
@@ -18,11 +19,12 @@ export function newMiningState(): MiningState {
 /** One Dig: rolls once for a Find and adds it to what the player holds. */
 export function dig(game: GameState): GameState {
   const random = stepRandom(game.random);
-  const find = rollFind(FIND_TABLE, randomValue(random));
+  const find = rollFind(FIND_TABLE, randomValue(random), game.protection.digsSince);
   return {
     ...game,
     random,
     mining: { ...game.mining, digs: game.mining.digs + 1, lastFind: find },
     held: { ...game.held, [find]: (game.held[find] ?? 0) + 1 },
+    protection: countDig(game.protection, FINDS[find].tier),
   };
 }

@@ -4,9 +4,15 @@ import { RARITY_TIERS, type FindKind, type TierId } from "./content/rarityTiers"
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
 
-/** The odds of every rarity tier the next Dig can yield: the odds the roll uses. */
-export function selectOdds(_game: GameState): TierOdds[] {
-  return tierOdds(FIND_TABLE);
+/** A rarity tier as the player sees it: its odds, its ceiling and how close it is. */
+export interface TierLuck extends TierOdds {
+  /** The Digs since the last Find of this tier or better. */
+  readonly digsSince: number;
+}
+
+/** Every rarity tier the next Dig can yield, from the most common to the rarest. */
+export function selectOdds(game: GameState): TierLuck[] {
+  return tierOdds(FIND_TABLE).map((odds) => ({ ...odds, digsSince: game.protection.digsSince[odds.tier] }));
 }
 
 interface FindDescription {
