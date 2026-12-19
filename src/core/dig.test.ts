@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCommand,
+  CONTENT,
   newGame,
   selectHeld,
   selectLastDig,
@@ -27,10 +28,12 @@ describe("Dig", () => {
   });
 
   it("yields exactly one Find and raises the held count of that Find by one", () => {
+    // Without Story Missions, whose rewards would add Finds of their own.
+    const content = { ...CONTENT, storyChain: [] };
     let game = newGame(42);
     for (let dig = 1; dig <= 50; dig++) {
       const before = selectHeld(game);
-      game = applyCommand(game, { type: "dig" });
+      game = applyCommand(game, { type: "dig" }, content);
 
       const lastDig = selectLastDig(game);
       expect(lastDig?.number).toBe(dig);
