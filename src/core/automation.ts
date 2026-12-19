@@ -1,5 +1,6 @@
 import type { Content } from "./content";
 import type { AutomationDefinition, AutomationId } from "./content/automations";
+import { FINDS, type FindId } from "./content/finds";
 import { PARTS, type PartId } from "./content/parts";
 import type { TrackId } from "./content/tracks";
 import type { GameState } from "./game";
@@ -23,6 +24,15 @@ export function runningAutomationUnlocked(game: GameState, track: TrackId, conte
   return (Object.keys(content.automations) as AutomationId[]).some(
     (automation) => content.automations[automation].track === track && automationUnlocked(game, automation, content),
   );
+}
+
+/**
+ * The storage cap of a Find: the most of it that comes to the player without
+ * a Dig by hand, from auto-dig or as a Mission's reward. Infinity until a Story
+ * Mission unlocks auto-dig, Mining's Automation; a Dig by hand never stops at it.
+ */
+export function storageCap(game: GameState, find: FindId, content: Content): number {
+  return runningAutomationUnlocked(game, "mining", content) ? content.storageCaps[FINDS[find].tier] : Infinity;
 }
 
 /** Whether the Automation that takes over a Track's chore is built, so the Track moves whichever Scene is in view. */

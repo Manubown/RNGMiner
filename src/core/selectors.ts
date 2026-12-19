@@ -1,4 +1,4 @@
-import { automationUnlocked, canBuild, costOf, runningAutomationUnlocked } from "./automation";
+import { automationUnlocked, canBuild, costOf, storageCap } from "./automation";
 import { CONTENT, type Content } from "./content";
 import type { Character } from "./content/characters";
 import type { AutomationId } from "./content/automations";
@@ -14,7 +14,6 @@ import type { GameState } from "./game";
 import { reportTrack, type TrackReport } from "./hub";
 import { heldCount, resourceKindText, resourceName, unlockedFlows, type Resource } from "./lookup";
 import { canGoDeeper, currentLayer } from "./layers";
-import { storageCap } from "./mining";
 import { miningLevel, type MiningLevel } from "./miningLevel";
 import { goalProgress, goalText, goalTrack, rewardText } from "./missions";
 import { requirementMet, requirementText } from "./requirements";
@@ -56,17 +55,18 @@ function describeFind(find: FindId): FindDescription {
 
 export interface HeldFind extends FindDescription {
   readonly count: number;
-  /** The most of it auto-dig piles up, or null until a Story Mission unlocks auto-dig. */
+  /** The most of it auto-dig and Mission rewards pile up, or null until a Story Mission unlocks auto-dig. */
   readonly cap: number | null;
 }
 
 /** Every Find the player holds at least one of, from the most common tier to the rarest. */
 export function selectHeld(game: GameState, content: Content = CONTENT): HeldFind[] {
-  const capped = runningAutomationUnlocked(game, "mining", content);
   const held: HeldFind[] = [];
   for (const find of FIND_IDS) {
     const count = game.held[find] ?? 0;
-    if (count > 0) held.push({ ...describeFind(find), count, cap: capped ? storageCap(find, content) : null });
+    if (count === 0) continue;
+    const cap = storageCap(game, find, content);
+    held.push({ ...describeFind(find), count, cap: cap === Infinity ? null : cap });
   }
   return held;
 }

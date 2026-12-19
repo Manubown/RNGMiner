@@ -1,4 +1,4 @@
-import type { StoryMission } from "./content/storyMissions";
+import type { Content } from "./content";
 import type { GameState } from "./game";
 import { goalProgress, goalStart, payReward } from "./missions";
 
@@ -23,10 +23,11 @@ export function newStoryState(): StoryState {
  * Completes the active Story Mission while its goal is met: pays its reward,
  * unlocks its systems and makes the next Mission of the chain active.
  */
-export function settleStory(game: GameState, chain: readonly StoryMission[]): GameState {
+export function settleStory(game: GameState, content: Content): GameState {
+  const chain = content.storyChain;
   let mission = chain[game.story.completed];
   while (mission && goalProgress(game, mission.goal, game.story.goalStart) >= mission.goal.count) {
-    game = payReward(game, mission.reward);
+    game = payReward(game, mission.reward, content);
     const unlocked = mission.unlocks ? [...game.story.unlocked, ...mission.unlocks] : game.story.unlocked;
     const completed = game.story.completed + 1;
     mission = chain[completed];

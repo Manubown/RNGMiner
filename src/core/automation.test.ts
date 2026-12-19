@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   advance,
+  advanceWhileClosed,
   applyCommand,
   CONTENT,
   newGame,
@@ -303,6 +304,58 @@ describe("storage caps", () => {
 
     game = advance(game, 300 * 1000, content);
     expect(heldCounts(game, content).copperOre).toBe(45);
+  });
+
+  it("stop the Ore that Contracts pay as auto-dig completes them, while the game is closed or open", () => {
+    // Every 5 Digs complete a Mining Contract paying 10 Copper Ore and 10 Tin Ore.
+    const content: Content = {
+      ...withChain([
+        {
+          goal: { kind: "dig", count: 0 },
+          reward: { finds: { copperOre: 3 } },
+          unlocks: ["factory", "autoDig", "contracts"],
+        },
+        { goal: { kind: "dig", count: 100_000 }, reward: { finds: {} } },
+      ]),
+      storageCaps: SMALL_CAPS,
+      contracts: {
+        mining: {
+          shift: { goal: { kind: "dig", count: 5 }, perLevel: 0, maxCount: 5, reward: { finds: { copperOre: 10, tinOre: 10 } } },
+        },
+        factory: {},
+      },
+    };
+    const built = withAutoDigBuilt(content, 8);
+
+    for (const later of [advanceWhileClosed(built, 600 * 1000, content), advance(built, 600 * 1000, content)]) {
+      expect(digsMade(later)).toBe(600);
+      expect(heldCounts(later, content)).toMatchObject({ copperOre: 40, tinOre: 40 });
+    }
+  });
+
+  it("stop a Story Mission reward once auto-dig is unlocked, but not before, while no cap is shown", () => {
+    const content: Content = {
+      ...withChain([
+        { goal: { kind: "dig", count: 1 }, reward: { finds: { copperOre: 100 } } },
+        { goal: { kind: "dig", count: 1 }, reward: { finds: {} }, unlocks: ["autoDig"] },
+        { goal: { kind: "dig", count: 1 }, reward: { finds: { copperOre: 100 } } },
+        { goal: { kind: "dig", count: 1000 }, reward: { finds: {} } },
+      ]),
+      storageCaps: SMALL_CAPS,
+    };
+    let game = applyCommand(newGame(3), { type: "dig" }, content);
+    const copper = heldCounts(game, content).copperOre!;
+    expect(copper).toBeGreaterThanOrEqual(100);
+
+    // The third Dig completes the Mission paying 100 Copper Ore more, past the cap of 40.
+    let copperDug = 0;
+    for (let dig = 0; dig < 2; dig++) {
+      game = applyCommand(game, { type: "dig" }, content);
+      if (selectLastDig(game)!.find === "copperOre") copperDug++;
+    }
+
+    expect(selectActiveMission(game, content)?.number).toBe(4);
+    expect(heldCounts(game, content).copperOre).toBe(copper + copperDug);
   });
 
   it("are not shown before the Story Mission that unlocks auto-dig", () => {

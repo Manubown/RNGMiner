@@ -1,4 +1,6 @@
+import { storageCap } from "./automation";
 import { discover } from "./collectionLog";
+import type { Content } from "./content";
 import { AUTOMATIONS } from "./content/automations";
 import { FIND_IDS, FINDS, type FindId } from "./content/finds";
 import type { Goal, Reward } from "./content/missions";
@@ -117,14 +119,18 @@ export function goalTrack(goal: Goal): TrackId {
   return kindOf(goal).track(goal);
 }
 
-/** The game with a reward paid. A Find the player had never got is discovered by it. */
-export function payReward(game: GameState, reward: Reward): GameState {
+/**
+ * The game with a reward paid, up to each Find's storage cap: a Find already
+ * held past it is not added to. A Find the player had never got is discovered by it.
+ */
+export function payReward(game: GameState, reward: Reward, content: Content): GameState {
   const held = { ...game.held };
   let collectionLog = game.collectionLog;
   for (const find of FIND_IDS) {
     const count = reward.finds[find];
     if (!count) continue;
-    held[find] = (held[find] ?? 0) + count;
+    const before = held[find] ?? 0;
+    held[find] = Math.max(before, Math.min(before + count, storageCap(game, find, content)));
     collectionLog = discover(collectionLog, find, null);
   }
   return { ...game, held, collectionLog };

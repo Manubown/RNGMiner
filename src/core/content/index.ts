@@ -25,7 +25,7 @@ export interface Content {
   readonly autoDigMs: number;
   /**
    * The storage cap of each Find, by its rarity tier: the most of it that
-   * automated output piles up. Digs by hand and Mission rewards may go past it.
+   * auto-dig and Mission rewards pile up. Digs by hand may go past it.
    */
   readonly storageCaps: Readonly<Record<TierId, number>>;
   /** Each Track's pool of Contracts, by id. */

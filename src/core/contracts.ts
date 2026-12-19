@@ -114,7 +114,7 @@ function settleTrack(game: GameState, track: TrackId, content: Content): GameSta
     const contract = pool[offer.id]!;
     // How far a goal has come never depends on its count.
     if (goalProgress(game, contract.goal, offer.goalStart) < offer.count) continue;
-    game = payReward(game, contractReward(contract, offer.count));
+    game = payReward(game, contractReward(contract, offer.count), content);
     // A Track never locks again, so a completed Contract can always be given
     // again, and its place never stays empty.
     state = giveNext(game, track, { ...state, completed: state.completed + 1 }, place, content)!;
@@ -143,7 +143,7 @@ function settleContracts(game: GameState, content: Content): GameState {
  */
 export function settleMissions(game: GameState, content: Content): GameState {
   for (;;) {
-    const settled = settleContracts(settleStory(game, content.storyChain), content);
+    const settled = settleContracts(settleStory(game, content), content);
     if (settled === game) return game;
     game = settled;
   }

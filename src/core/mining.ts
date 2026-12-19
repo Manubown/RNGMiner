@@ -1,4 +1,4 @@
-import { runningAutomationBuilt } from "./automation";
+import { runningAutomationBuilt, storageCap } from "./automation";
 import { countDig } from "./badLuckProtection";
 import { discover } from "./collectionLog";
 import type { Content } from "./content";
@@ -49,11 +49,6 @@ export function dig(game: GameState, content: Content): GameState {
   return makeDig(game, content, false);
 }
 
-/** The most of a Find that automated output piles up; Digs by hand and Mission rewards may go past it. */
-export function storageCap(find: FindId, content: Content): number {
-  return content.storageCaps[FINDS[find].tier];
-}
-
 /**
  * One Dig, by hand or automated. Both roll, count towards bad-luck protection,
  * give experience and discover their Find alike; an automated Dig leaves its
@@ -63,7 +58,7 @@ function makeDig(game: GameState, content: Content, automated: boolean): GameSta
   const random = stepRandom(game.random);
   const find = rollFind(currentLayer(game, content).table, randomValue(random), game.protection.digsSince);
   const count = game.held[find] ?? 0;
-  const kept = !automated || count < storageCap(find, content);
+  const kept = !automated || count < storageCap(game, find, content);
   const digs = game.mining.digs + 1;
   return {
     ...game,
