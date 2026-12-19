@@ -93,6 +93,102 @@ body {
   flex: none;
 }
 
+.level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #3a2c22;
+  overflow: hidden;
+}
+
+.bar > div {
+  height: 100%;
+  background: #e9c23f;
+  transition: width 0.15s ease-out;
+}
+
+.experience {
+  color: #a8957f;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.layers {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.layers li {
+  flex: 1 0 auto;
+}
+
+.layers button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 2px solid #3a2c22;
+  border-radius: 8px;
+  background: #2c221b;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.layers button[aria-pressed="true"] {
+  border-color: #e9c23f;
+  background: #3a2e1f;
+}
+
+.layers small {
+  color: #a8957f;
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.layers .met {
+  color: #6cc46f;
+}
+
+.layers .deeper:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: #8a7a68;
+  cursor: default;
+}
+
+.layers .deeper:enabled,
+.layers .deeper:enabled small {
+  border-color: #e9c23f;
+  background: #e9c23f;
+  color: #2a1d0e;
+}
+
+.layers button:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 2px;
+}
+
 .dig {
   margin-top: 4px;
   padding: 14px;
@@ -138,5 +234,9 @@ body {
     flex: 1;
     max-height: none;
     align-content: flex-start;
+  }
+
+  .layers {
+    flex-direction: column;
   }
 }

@@ -1,4 +1,6 @@
-import { selectLastDig, type GameState, type LastDig, type TierId } from "../core";
+import { selectLastDig, selectLayers, type GameState, type LastDig, type TierId } from "../core";
+import { drawDepthGauge } from "./depthGauge";
+import { layerLook, type LayerLook } from "./layerLooks";
 import { TIER_COLORS } from "./palette";
 import type { Scene } from "./scene";
 
@@ -35,8 +37,9 @@ const FIND_FADE_START_MS = 2000;
 const FIND_FADE_END_MS = 2400;
 const REPLACED_FADE_MS = 160;
 const DEBRIS_MS = 500;
+/** How long the Scene takes to come out of black after the miner moves to another layer. */
+const LAYER_FADE_MS = 400;
 
-const ROCK_COLOR = "#5d4b3c";
 const OUTLINE_COLOR = "#1a120c";
 
 /** Ore specks in the rock face: where they sit and the tier they hint at. */
@@ -80,11 +83,27 @@ function pickaxeAngle(sinceDig: number): number {
   return REST_ANGLE;
 }
 
-function drawCave(ctx: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number) {
+/** Glowing shards on the cave wall, in layers that have them: where they sit, how tall and how tilted. */
+const SHARDS: readonly (readonly [number, number, number, number])[] = [
+  [14, 92, 9, -0.3],
+  [20, 96, 6, 0.4],
+  [102, 38, 8, 0.2],
+  [118, 78, 7, -0.4],
+  [52, 22, 6, 0.1],
+];
+
+function drawCave(
+  ctx: CanvasRenderingContext2D,
+  look: LayerLook,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+) {
   const width = right - left;
-  ctx.fillStyle = "#241c16";
+  ctx.fillStyle = look.wall;
   ctx.fillRect(left, top, width, FLOOR_Y - top);
-  ctx.fillStyle = "#2c221b";
+  ctx.fillStyle = look.wallPatches;
   for (const [x, y, rx, ry] of [
     [20, 30, 18, 8],
     [70, 18, 12, 6],
@@ -95,13 +114,34 @@ function drawCave(ctx: CanvasRenderingContext2D, left: number, top: number, righ
     ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  if (look.shards) {
+    ctx.fillStyle = look.shards;
+    for (const [x, y, height, tilt] of SHARDS) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.ellipse(0, -height / 2, height * 0.6, height * 0.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(0, -height);
+      ctx.lineTo(height * 0.3, -height * 0.3);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(-height * 0.3, -height * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
 
   // Timber frame holding up the tunnel, with a lantern.
-  ctx.fillStyle = "#6b4a2b";
+  ctx.fillStyle = look.timber;
   ctx.fillRect(34, 64, 5, FLOOR_Y - 64);
   ctx.fillRect(76, 64, 5, FLOOR_Y - 64);
   ctx.fillRect(28, 60, 60, 6);
-  ctx.fillStyle = "#4a321d";
+  ctx.fillStyle = look.timberShadow;
   ctx.fillRect(28, 65, 60, 1);
   ctx.strokeStyle = "#3a2a1e";
   ctx.lineWidth = 1;
@@ -112,11 +152,11 @@ function drawCave(ctx: CanvasRenderingContext2D, left: number, top: number, righ
   ctx.fillStyle = "#f3d27a";
   ctx.fillRect(55, 72, 6, 7);
 
-  ctx.fillStyle = "#4a3a2d";
+  ctx.fillStyle = look.floor;
   ctx.fillRect(left, FLOOR_Y, width, bottom - FLOOR_Y);
-  ctx.fillStyle = "#5c4938";
+  ctx.fillStyle = look.floorEdge;
   ctx.fillRect(left, FLOOR_Y, width, 2);
-  ctx.fillStyle = "#3e3026";
+  ctx.fillStyle = look.floorBands;
   ctx.fillRect(left, FLOOR_Y + 16, width, 5);
   ctx.fillRect(left, FLOOR_Y + 34, width, 9);
   ctx.fillRect(left, FLOOR_Y + 62, width, bottom - FLOOR_Y - 62);
@@ -131,10 +171,10 @@ function drawLight(ctx: CanvasRenderingContext2D, x: number, y: number, radius: 
   ctx.fillRect(x - radius * 1.1, y - radius * 1.1, radius * 2.2, radius * 2.2);
 }
 
-function drawRock(ctx: CanvasRenderingContext2D, right: number, shake: number) {
+function drawRock(ctx: CanvasRenderingContext2D, look: LayerLook, right: number, shake: number) {
   ctx.save();
   ctx.translate(shake, 0);
-  ctx.fillStyle = ROCK_COLOR;
+  ctx.fillStyle = look.rock;
   ctx.beginPath();
   ctx.moveTo(131, FLOOR_Y);
   for (const [x, y] of [
@@ -155,11 +195,11 @@ function drawRock(ctx: CanvasRenderingContext2D, right: number, shake: number) {
   ctx.lineTo(right + 2, FLOOR_Y);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = "#76604c";
+  ctx.strokeStyle = look.rockEdge;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  ctx.fillStyle = "#4e3e31";
+  ctx.fillStyle = look.rockSeam;
   ctx.beginPath();
   ctx.moveTo(150, FLOOR_Y);
   ctx.lineTo(158, 98);
@@ -344,14 +384,22 @@ function drawFind(ctx: CanvasRenderingContext2D, shown: ShownFind, now: number, 
   ctx.globalAlpha = 1;
 }
 
-/** The Mining Scene: the miner Digs at the rock face and each Find flies out of it. */
+/** The Mining Scene: the miner Digs at the rock face of their layer and each Find flies out of it. */
 export function createMiningScene(): Scene {
   let seenDig: number | null = null;
   let lastDigAt = Number.NEGATIVE_INFINITY;
   const shownFinds: ShownFind[] = [];
+  let seenDepth: number | null = null;
+  let movedAt = Number.NEGATIVE_INFINITY;
 
   return {
     draw(ctx: CanvasRenderingContext2D, game: GameState, width: number, height: number, now: number) {
+      const layers = selectLayers(game);
+      const depth = layers.find((layer) => layer.current)!.depth;
+      // The layer the Scene opens in needs no fade.
+      if (seenDepth !== null && depth !== seenDepth) movedAt = now;
+      seenDepth = depth;
+      const look = layerLook(depth);
       const lastDig = selectLastDig(game);
       const digNumber = lastDig?.number ?? 0;
       // A game that already holds Digs when the Scene opens shows no swing for them.
@@ -378,9 +426,9 @@ export function createMiningScene(): Scene {
       const sinceDig = now - lastDigAt;
       const sinceImpact = sinceDig - IMPACT_MS;
       const shake = sinceImpact >= 0 && sinceImpact < 120 ? Math.sin(sinceImpact / 12) * 0.8 : 0;
-      drawCave(ctx, left, top, right, bottom);
+      drawCave(ctx, look, left, top, right, bottom);
       drawLight(ctx, 58, 76, 46, now);
-      drawRock(ctx, right, shake);
+      drawRock(ctx, look, right, shake);
       drawLight(ctx, 112, FLOOR_Y - 45, 70, now + 500);
       const swinging = sinceDig < RECOVER_MS;
       drawMiner(ctx, pickaxeAngle(sinceDig), swinging ? 0 : Math.sin(now / 600) * 0.6);
@@ -390,6 +438,13 @@ export function createMiningScene(): Scene {
       });
 
       ctx.restore();
+
+      const sinceMove = now - movedAt;
+      if (sinceMove < LAYER_FADE_MS) {
+        ctx.fillStyle = `rgba(0, 0, 0, ${1 - sinceMove / LAYER_FADE_MS})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+      drawDepthGauge(ctx, layers);
     },
   };
 }
