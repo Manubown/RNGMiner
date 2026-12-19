@@ -1,5 +1,6 @@
 import { runningAutomationBuilt } from "./automation";
 import { countDig } from "./badLuckProtection";
+import { discover } from "./collectionLog";
 import type { Content } from "./content";
 import { FINDS, type FindId } from "./content/finds";
 import { MINING_EXPERIENCE } from "./content/miningExperience";
@@ -27,7 +28,10 @@ export function newMiningState(): MiningState {
   return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0, autoDigProgress: 0 };
 }
 
-/** One Dig by hand: rolls once for a Find from the table of the miner's layer and adds it to what the player holds. */
+/**
+ * One Dig by hand: rolls once for a Find from the table of the miner's layer,
+ * adds it to what the player holds and, the first time, to the Collection Log.
+ */
 export function dig(game: GameState, content: Content): GameState {
   return makeDig(game, content, false);
 }
@@ -38,26 +42,28 @@ export function storageCap(find: FindId, content: Content): number {
 }
 
 /**
- * One Dig, by hand or automated. Both roll, count towards bad-luck protection
- * and give experience alike; an automated Dig leaves its Find in the rock
- * when the player holds that Find's storage cap already.
+ * One Dig, by hand or automated. Both roll, count towards bad-luck protection,
+ * give experience and discover their Find alike; an automated Dig leaves its
+ * Find in the rock when the player holds that Find's storage cap already.
  */
 function makeDig(game: GameState, content: Content, automated: boolean): GameState {
   const random = stepRandom(game.random);
   const find = rollFind(currentLayer(game, content).table, randomValue(random), game.protection.digsSince);
   const count = game.held[find] ?? 0;
   const kept = !automated || count < storageCap(find, content);
+  const digs = game.mining.digs + 1;
   return {
     ...game,
     random,
     mining: {
       ...game.mining,
-      digs: game.mining.digs + 1,
+      digs,
       lastFind: find,
       experience: game.mining.experience + MINING_EXPERIENCE.perDig,
     },
     held: kept ? { ...game.held, [find]: count + 1 } : game.held,
     protection: countDig(game.protection, FINDS[find].tier),
+    collectionLog: discover(game.collectionLog, find, digs),
   };
 }
 

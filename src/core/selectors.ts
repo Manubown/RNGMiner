@@ -9,11 +9,13 @@ import { TRACK_IDS, TRACKS, type TrackId } from "./content/tracks";
 import { inputsOf, machineStatus, recipeOf, type MachineStatus } from "./factory";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
+import { reportTrack, type TrackReport } from "./hub";
+import { heldCount, resourceKindText, resourceName, unlockedFlows, type Resource } from "./lookup";
 import { canGoDeeper, currentLayer } from "./layers";
 import { storageCap } from "./mining";
 import { miningLevel, type MiningLevel } from "./miningLevel";
 import { goalProgress, goalText, rewardText } from "./missions";
-import { requirementMet } from "./requirements";
+import { requirementMet, requirementText } from "./requirements";
 import { trackUnlocked } from "./tracks";
 
 /** A rarity tier as the player sees it: its odds, its ceiling and how close it is. */
@@ -30,18 +32,24 @@ export function selectOdds(game: GameState, content: Content = CONTENT): TierLuc
   }));
 }
 
-interface FindDescription {
-  readonly find: FindId;
-  readonly name: string;
+/** What a Find's rarity tier says about it. */
+interface TierDescription {
   readonly tier: TierId;
+  /** The name of the tier. */
+  readonly tierName: string;
   /** Ore or a Relic, which follows from the tier. */
   readonly kind: FindKind;
 }
 
+interface FindDescription extends TierDescription {
+  readonly find: FindId;
+  readonly name: string;
+}
+
 function describeFind(find: FindId): FindDescription {
   const { name, tier } = FINDS[find];
-  const { kind } = RARITY_TIERS.find(({ id }) => id === tier)!;
-  return { find, name, tier, kind };
+  const { name: tierName, kind } = RARITY_TIERS.find(({ id }) => id === tier)!;
+  return { find, name, tier, tierName, kind };
 }
 
 export interface HeldFind extends FindDescription {
@@ -64,13 +72,59 @@ export function selectHeld(game: GameState, content: Content = CONTENT): HeldFin
 export interface LastDig extends FindDescription {
   /** Which Dig this was, counting from 1. */
   readonly number: number;
+  /** Whether this Dig discovered its Find: the player had never got one before. */
+  readonly firstDiscovery: boolean;
 }
 
 /** The latest Dig and its Find, or null before the first Dig. */
 export function selectLastDig(game: GameState): LastDig | null {
   const find = game.mining.lastFind;
   if (find === null) return null;
-  return { number: game.mining.digs, ...describeFind(find) };
+  const number = game.mining.digs;
+  return { number, ...describeFind(find), firstDiscovery: game.collectionLog.discovered[find] === number };
+}
+
+/**
+ * One distinct Find in the Collection Log. A Find not yet discovered shows only
+ * its tier and where it comes from, never its name or picture.
+ */
+export type CollectionLogEntry = (
+  | (TierDescription & { readonly discovered: false })
+  | (FindDescription & { readonly discovered: true })
+) & {
+  /** The names of the layers reached whose Digs can yield it, from the first one down. */
+  readonly layers: readonly string[];
+};
+
+export interface CollectionLog {
+  /** How many distinct Finds the player has discovered. */
+  readonly discovered: number;
+  /** How many distinct Finds the log lists. */
+  readonly total: number;
+  /**
+   * Every Find a Dig in a layer reached can yield, and every other Find
+   * discovered, from the most common tier to the rarest. A Find only deeper
+   * layers yield is not listed until the player has one.
+   */
+  readonly entries: readonly CollectionLogEntry[];
+}
+
+/** The Collection Log: what the player has discovered, and what is still missing. */
+export function selectCollectionLog(game: GameState, content: Content = CONTENT): CollectionLog {
+  const reached = content.layers.slice(0, game.mining.deepest + 1);
+  const entries: CollectionLogEntry[] = [];
+  for (const find of FIND_IDS) {
+    const layers = reached.filter(({ table }) => table.finds.includes(find)).map(({ name }) => name);
+    const description = describeFind(find);
+    if (find in game.collectionLog.discovered) {
+      entries.push({ ...description, discovered: true, layers });
+    } else if (layers.length > 0) {
+      const { tier, tierName, kind } = description;
+      entries.push({ tier, tierName, kind, discovered: false, layers });
+    }
+  }
+  const discovered = entries.filter((entry) => entry.discovered).length;
+  return { discovered, total: entries.length, entries };
 }
 
 /** The Mining level and the progress towards the next one. */
@@ -78,7 +132,8 @@ export function selectMiningLevel(game: GameState): MiningLevel {
   return miningLevel(game.mining.experience);
 }
 
-export type RequirementStatus = Requirement & { readonly met: boolean };
+/** A requirement, whether it is met, and what it asks for in a few words. */
+export type RequirementStatus = Requirement & { readonly met: boolean; readonly text: string };
 
 /** A depth layer as the player sees it: a layer not yet reached shows its requirements, never its Finds. */
 export interface Layer {
@@ -104,7 +159,11 @@ export function selectLayers(game: GameState, content: Content = CONTENT): Layer
     reached: depth <= game.mining.deepest,
     current: depth === game.mining.depth,
     ready: ready && depth === game.mining.deepest + 1,
-    requirements: requirements.map((requirement) => ({ ...requirement, met: requirementMet(game, requirement) })),
+    requirements: requirements.map((requirement) => ({
+      ...requirement,
+      met: requirementMet(game, requirement),
+      text: requirementText(requirement),
+    })),
   }));
 }
 
@@ -162,6 +221,56 @@ export function selectScenes(game: GameState): TrackScene[] {
     name: TRACKS[track].name,
     inView: game.scene.inView === track,
   }));
+}
+
+/** A Track as the Hub shows it: its Scene, its level and what in it is ready, running or blocked. */
+export interface HubTrack extends TrackScene, TrackReport {}
+
+/** Every Track that exists for the player, in the order the Tracks unlock, as the Hub shows it. */
+export function selectHub(game: GameState, content: Content = CONTENT): HubTrack[] {
+  return selectScenes(game).map((scene) => ({ ...scene, ...reportTrack(game, scene.track, content) }));
+}
+
+/** A way a resource comes from or goes to, in the Track where it happens. */
+export interface ResourceLink {
+  readonly track: TrackId;
+  /** The way in one short line. */
+  readonly text: string;
+}
+
+/** Where a Find or a Part comes from and what it is used for. */
+export interface Lookup {
+  readonly resource: Resource;
+  readonly name: string;
+  /** What it is, such as "Rare Relic" or "Tier 1 Part". */
+  readonly what: string;
+  /** Every way the player has unlocked that gives it. */
+  readonly from: readonly ResourceLink[];
+  /** Every way the player has unlocked that uses it up. */
+  readonly usedFor: readonly ResourceLink[];
+}
+
+/**
+ * Every Find and Part the player holds or has unlocked a way to get or use,
+ * Finds first, each with where it comes from and what it is used for. Both
+ * are read from the content, limited to what the player has unlocked.
+ */
+export function selectLookups(game: GameState, content: Content = CONTENT): Lookup[] {
+  const flows = unlockedFlows(game, content);
+  const resources: Resource[] = [
+    ...FIND_IDS.map((id) => ({ kind: "find", id }) as const),
+    ...PART_IDS.map((id) => ({ kind: "part", id }) as const),
+  ];
+  const links = (side: "takes" | "gives", resource: Resource): ResourceLink[] =>
+    flows
+      .filter((flow) => flow[side].some(({ kind, id }) => kind === resource.kind && id === resource.id))
+      .map(({ track, text }) => ({ track, text }));
+  return resources.flatMap((resource) => {
+    const from = links("gives", resource);
+    const usedFor = links("takes", resource);
+    if (from.length === 0 && usedFor.length === 0 && heldCount(game, resource) === 0) return [];
+    return [{ resource, name: resourceName(resource), what: resourceKindText(resource), from, usedFor }];
+  });
 }
 
 export interface RecipeInput {

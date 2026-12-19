@@ -6,6 +6,7 @@ import {
   deserialise,
   newGame,
   selectActiveMission,
+  selectCollectionLog,
   selectHeld,
   selectLastDig,
   selectLayers,
@@ -77,7 +78,23 @@ const SAVES_FROM_EVERY_VERSION: readonly {
   },
   {
     version: 6,
-    text: "N4IgbgpgTgzglgewHYgFwDYA0IDGALCHAazRAE4AGAEwDMAWCdOkbGAQ0ioEEAXNARgDs6AKx0AzACZ+FWbOwBzNgFsIaUFDZIqCZWjpl04wYJEAOSdh5xV6kFAjK2cbdDTi6AX2zKXLhXZUcAowaGYU2AA2bDA8AGIuVKQ4CAAOqdAA8g4sIBAAHhlQcBBIOGqo4dhUEKk8eGgRIDW1ELGN2GwArjwIACLBAApQCAoOMKGoFN4gBJFJqKCxbFAAkjqRAlYu2RVS2HAjSLsCWLhpRSeo5tgARsgQcZE9e9g40QCeACpst5EQfFQkhmsQQUA+dhSylS/x4EAWgkUCDYkQAyjwVoCml0kJEEMR4WgANogGhsHC9cG5bq9AYBAC6M1SIzhFMQKEWzWCMFRLnKkN0ymQHRAOKhQo5/GwmhyQMseVScBwaEEZE8IPKSAqoBcADUSgB3UhkilgiEzE2UiGcpz4FxtYkaQhwDLJC7QADqhzU2GZo3Gk34klknnpPjYNQF6U93rQ6HVvsxk1AKWjUC9svjnR6ujY1mQyZAty6cEigKJjPVQA",
+    text: "N4IgbgpgTgzglgewHYgFwDYA0IDGALCHAazRADMIAGdHAZhwCYRsBzAQwFsI1Qo2kAJgg5oAHAEZ0lUbQAs6WtgAucLjxBQIHNnEHQ0cgL7YOu3S3UC4LGGlkBWbABs2MJQDFdA0jgQAHP2gAeU1mEAgAD0CoOAgkHG5UB2wBCD8lPDRKFIg0iDcs4xACJ29UUBUkEMTJbBwXAE8AFTYAIycIJTQGbAArNlSAIVylDu66/2jq7uyQOChkadRxHpBOVuh3BBh4JzRxbDc2KABJIT3lkwRkAFlXEmWitwQoBvVfDj8OpQgy1ZYEGwnABlJTHLqoWYAVyQTgQxF+aAA2gBdIp+BY/HAqZCWawwYG6BLvYQcXGQ7Awj5klCXDTHRKKcJ+OA4AyGJ4JJCJUC6ABqsQA7qRTEhzCAimQ2NiXm9yiBtPhdPlkbxCHBAmgkFCnE5sBiECxNDtCiiTAMeRz9eDbOUir5dYQcUgADKGvEwXyQTRlCq6JYHXCNFrtTrjED9IYjMZJCYBYKhVDa3XYeaLRMAdmw6022123VWR1O5zsgbJt3udgYHI5QA",
+    digs: 45,
+    held: {
+      copperOre: 20,
+      tinOre: 16,
+      ironOre: 12,
+      amberFossil: 1,
+      clayTablet: 2,
+      jadeBeetle: 2,
+      starIdol: 1,
+      moonMask: 1,
+    },
+    mission: 3,
+  },
+  {
+    version: 7,
+    text: "N4IgbgpgTgzglgewHYgFwHYA0IDGALCHAazRAFYAGdAJgEYyBOAMxGxgENIATAQQBc0tdADYyAFgDMdCjJnYA5uwC2ENKCjskXBErRiGwienRkAHNWx84KtSCgQl7OFuhoJYgL7Ylz5/NtccPIwaKYU2AA27DB8AGLOXKQ4CAAOKdAA8vasIBAAHulQcBBIOKqoYdhcECl8eGjhINU1EDEN2OwArnwIACJBAApQCPL2MCGoFF4gBBGJqKAx7FAAktoRgpbOWeVS2HDDSDuCwtjJaZnZqGbYAEbIELER3btnUQCeACrstxEQAqhqNMYggoO9bMklCk/nwIPMsCB5Ah2BEAMp8ZYAxqdJARBDEOFoADaICY7BwPTBOS6PX6/gAutMUsNYRTECgFk0gjBUc4yhCdEpkO0QDjIUKObRsBortQLLkUnAcGh0AwPMCykhyqBnAA1YoAd1IZIpoPB0xNlPBnMc+GcrWJ6kIcHSSVShQA6gdVNhmSMxhNaNQZB56d52NUBRcoF6rsJ1b7MRNQOdPd60PGzggIn82cgADIjAJwGDJSD2eaLDGrdabEBWI6y/aHY6oCRZ6OtsR3B5PF6CRo4D7fX7/NxA6Y0nTsKzIZMgW6dOARAFExnqoA===",
     digs: 80,
     held: { copperOre: 58, tinOre: 32, ironOre: 16, boneFlute: 3, clayTablet: 2, starIdol: 1 },
     mission: 8,
@@ -217,6 +234,19 @@ describe("save", () => {
       const game = load(save.text);
 
       expect(selectOdds(game).map(({ digsSince }) => digsSince)).toEqual(selectOdds(newGame(1)).map(() => 0));
+    },
+  );
+
+  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 6))(
+    "loads a version $version save, from before the Collection Log, with every Find it holds discovered by no Dig",
+    (save) => {
+      const game = load(save.text);
+      const log = selectCollectionLog(game);
+
+      expect(log.entries.flatMap((entry) => (entry.discovered ? [entry.find] : [])).sort()).toEqual(
+        Object.keys(save.held).sort(),
+      );
+      expect(selectLastDig(game)?.firstDiscovery).toBe(false);
     },
   );
 

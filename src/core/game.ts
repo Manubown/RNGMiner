@@ -1,5 +1,6 @@
 import { newAutomationState, type AutomationState } from "./automation";
 import { newBadLuckProtectionState, type BadLuckProtectionState } from "./badLuckProtection";
+import { newCollectionLogState, type CollectionLogState } from "./collectionLog";
 import type { FindId } from "./content/finds";
 import type { PartId } from "./content/parts";
 import { newFactoryState, type FactoryState } from "./factory";
@@ -22,6 +23,7 @@ export interface GameState {
   readonly factory: FactoryState;
   /** How many of each Part the player holds; a Part never held is absent. */
   readonly parts: Readonly<Partial<Record<PartId, number>>>;
+  readonly collectionLog: CollectionLogState;
   readonly automations: AutomationState;
 }
 
@@ -36,6 +38,7 @@ export function newGame(seed: number): GameState {
     scene: newSceneState(),
     factory: newFactoryState(),
     parts: {},
+    collectionLog: newCollectionLogState(),
     automations: newAutomationState(),
   };
 }

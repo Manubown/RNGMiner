@@ -1,5 +1,5 @@
 import type { Content } from "./content";
-import type { FindId } from "./content/finds";
+import { FINDS, type FindId } from "./content/finds";
 import type { PartId } from "./content/parts";
 import type { Recipe } from "./content/recipes";
 import type { GameState } from "./game";
@@ -38,6 +38,13 @@ export function recipeOf(machine: MachineState, content: Content): Recipe | unde
 /** What each Part of a recipe uses up, as Find and count. */
 export function inputsOf(recipe: Recipe): [FindId, number][] {
   return Object.entries(recipe.inputs) as [FindId, number][];
+}
+
+/** What each Part of a recipe uses up, in a few words. */
+export function inputsText(recipe: Recipe): string {
+  return inputsOf(recipe)
+    .map(([find, count]) => `${count} ${FINDS[find].name}`)
+    .join(", ");
 }
 
 function holdsInputs(game: GameState, recipe: Recipe): boolean {

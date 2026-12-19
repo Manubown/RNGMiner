@@ -1,6 +1,6 @@
 import type { Content } from "./content";
 import type { AutomationDefinition, AutomationId } from "./content/automations";
-import type { PartId } from "./content/parts";
+import { PARTS, type PartId } from "./content/parts";
 import type { TrackId } from "./content/tracks";
 import type { GameState } from "./game";
 
@@ -33,6 +33,13 @@ export function runningAutomationBuilt(game: GameState, track: TrackId, content:
 /** The Parts building an Automation uses up, as Part and count. */
 export function costOf(automation: AutomationDefinition): [PartId, number][] {
   return Object.entries(automation.cost) as [PartId, number][];
+}
+
+/** What building an Automation uses up, in a few words. */
+export function costText(automation: AutomationDefinition): string {
+  return costOf(automation)
+    .map(([part, count]) => `${count} ${PARTS[part].name}`)
+    .join(", ");
 }
 
 /** Whether the player can build an Automation now: it is unlocked, not yet built, and every Part it costs is held. */

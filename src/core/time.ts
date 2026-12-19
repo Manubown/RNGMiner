@@ -46,7 +46,7 @@ const TIMED_TRACKS: readonly TimedTrack[] = [
  * built. `inView` is the Track whose Scene is in view, or null while the game
  * is closed.
  */
-function trackAdvances(game: GameState, track: TrackId, inView: TrackId | null, content: Content): boolean {
+export function trackAdvances(game: GameState, track: TrackId, inView: TrackId | null, content: Content): boolean {
   return inView === track || runningAutomationBuilt(game, track, content);
 }
 
