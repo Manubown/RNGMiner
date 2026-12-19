@@ -6,10 +6,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] A new game opens on the Mining Scene with Dig as the only action
-- [ ] Each Dig yields exactly one Find, and the held count of that Find rises by one
-- [ ] The Dig and the Find are shown in the Scene without the player opening a panel
-- [ ] The odds shown for each rarity tier are the odds the core uses
-- [ ] The same seed and the same Digs give the same Finds (test at the core seam)
-- [ ] Over a long run, the frequency of each tier matches its shown odds (test)
-- [ ] The Scene and the panel change the game only by sending commands to the core
+- [x] A new game opens on the Mining Scene with Dig as the only action
+- [x] Each Dig yields exactly one Find, and the held count of that Find rises by one
+- [x] The Dig and the Find are shown in the Scene without the player opening a panel
+- [x] The odds shown for each rarity tier are the odds the core uses
+- [x] The same seed and the same Digs give the same Finds (test at the core seam)
+- [x] Over a long run, the frequency of each tier matches its shown odds (test)
+- [x] The Scene and the panel change the game only by sending commands to the core
