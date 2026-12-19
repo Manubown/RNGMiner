@@ -16,18 +16,25 @@ body {
   overscroll-behavior: none;
 }
 
-/* Phone first: the Scene fills the screen above a short panel. */
+/*
+ * Phone first. The Scene takes the screen above the dock, which holds the
+ * Track's core actions. A panel slides up over the bottom of the Scene; over
+ * its top sit the Scene navigation, the corner buttons and the active Mission.
+ */
 .app {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template:
+    "scene" minmax(0, 1fr)
+    "dock" auto
+    / minmax(0, 1fr);
   height: 100dvh;
+  overflow: hidden;
 }
 
 /* The canvas is laid over its box, so its pixel size never feeds back into the layout. */
 .scene {
+  grid-area: scene;
   position: relative;
-  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
 }
@@ -40,24 +47,149 @@ body {
   height: 100%;
 }
 
-/* The active Story Mission, over the top of the Scene. Taps pass through it to the Scene. */
-.mission {
+/* Over the top of the Scene: navigation and corner buttons on one row, the Mission below. Taps between them reach the Scene. */
+.hud {
   position: absolute;
-  top: calc(8px + env(safe-area-inset-top));
-  left: 10px;
-  right: 10px;
-  max-width: 320px;
-  margin: 0 auto;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template:
+    "nav corner" auto
+    "mission mission" auto
+    / minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 10px 0;
+  pointer-events: none;
+}
+
+.hud > nav,
+.hud > .corner {
+  pointer-events: auto;
+}
+
+/* The Hub, then each Track's Scene, one tap each. */
+.scene-nav {
+  grid-area: nav;
+  justify-self: start;
+  display: flex;
+  gap: 2px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 3px;
+  border: 2px solid #3a2c22;
+  border-radius: 12px;
+  background: rgba(23, 18, 14, 0.88);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.scene-nav button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #a8957f;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene-nav button[aria-current="true"] {
+  background: #e9c23f;
+  color: #2a1d0e;
+}
+
+.scene-nav .hub-button {
+  color: #f1e6d6;
+}
+
+.scene-nav .hub-button[aria-pressed="true"] {
+  background: #3a2e1f;
+  box-shadow: inset 0 0 0 2px #e9c23f;
+}
+
+/* Whether something in a Track is ready, blocked or running. */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #17120e;
+}
+
+.dot.ready {
+  background: #e9c23f;
+}
+
+.dot.running {
+  background: #6cc46f;
+}
+
+.dot.blocked {
+  background: #e8604c;
+}
+
+/* Panels every Scene offers, over its top right. */
+.corner {
+  grid-area: corner;
+  display: flex;
+  gap: 6px;
+}
+
+.corner button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 2px solid #3a2c22;
+  border-radius: 10px;
+  background: rgba(34, 26, 20, 0.88);
+  color: #f1e6d6;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.corner button[aria-pressed="true"] {
+  border-color: #e9c23f;
+}
+
+.scene-nav button:focus-visible,
+.corner button:focus-visible,
+.opener:focus-visible,
+.chip:focus-visible,
+.close:focus-visible,
+.hub-tracks button:focus-visible,
+.links button:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 1px;
+}
+
+/* The active Story Mission, below the navigation. Taps pass through it to the Scene. */
+.mission {
+  grid-area: mission;
+  justify-self: center;
+  width: 100%;
+  max-width: 340px;
+  box-sizing: border-box;
   padding: 7px 11px 8px;
   border: 2px solid #3a2c22;
   border-radius: 10px;
   background: rgba(23, 18, 14, 0.86);
   font-size: 0.9rem;
-  pointer-events: none;
   animation: mission-in 320ms ease-out;
 }
 
-.mission p {
+.mission p,
+.hub-mission p {
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -102,18 +234,61 @@ body {
   }
 }
 
+/* A panel slides up over the bottom of the Scene; the Scene stays in sight above it. */
+.panel-area {
+  grid-area: scene;
+  align-self: end;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 62%;
+  margin: 0 6px;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 2px solid #3a2c22;
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+  background: #221a14;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  animation: panel-in 200ms ease-out;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+
 .panel {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-  background: #221a14;
-  border-top: 2px solid #3a2c22;
 }
 
-.panel h2,
-.sheet h2 {
+/* The title stays in sight, with the close button, while the panel scrolls. */
+.panel > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  background: #221a14;
+}
+
+.panel h2 {
   margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.panel h3,
+.dock h2 {
+  margin: 4px 0 0;
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -121,33 +296,99 @@ body {
   color: #a8957f;
 }
 
+.close {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: #3a2c22;
+  color: #f1e6d6;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Under the Scene: what the player always sees of the Track, then its panels' buttons and its core actions. */
+.dock {
+  grid-area: dock;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  background: #221a14;
+  border-top: 2px solid #3a2c22;
+}
+
+.dock .dock-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.opener {
+  flex: none;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 2px solid #3a2c22;
+  border-radius: 12px;
+  background: #2c221b;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.opener[aria-pressed="true"] {
+  border-color: #e9c23f;
+  background: #3a2e1f;
+}
+
+/* A Find or a Part; one tap looks it up. */
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 0 0 4px;
+  gap: 6px;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: 0.9rem;
 }
 
-.chips li {
+.chip {
   display: flex;
   align-items: center;
   gap: 5px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border: 1px solid #3a2c22;
+  border-radius: 8px;
+  background: #2b2119;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .chips b {
   font-variant-numeric: tabular-nums;
 }
 
-.held {
-  max-height: 4.5em;
-  overflow-y: auto;
+/* A Relic is a named object, not a stack. */
+.chip.relic {
+  border-radius: 16px;
 }
 
 .empty {
   color: #8a7a68;
+}
+
+.chips .empty {
+  font-size: 0.85rem;
 }
 
 .swatch {
@@ -157,46 +398,64 @@ body {
   flex: none;
 }
 
-/* Rarity tiers side by side: odds, then how close the ceiling is. */
+/* Rarity tiers side by side: name and odds, then how close the ceiling is. */
 .tiers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
-  margin: 0 0 4px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Each tier: its name, then its odds beside the Digs since its last Find, then a bar to its ceiling. */
 .tiers li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  display: grid;
+  grid-template:
+    "name name" auto
+    "odds count" auto
+    "bar bar" auto
+    / auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 1px 4px;
   padding: 4px 5px 5px;
   border-top: 3px solid;
   border-radius: 6px;
   background: #2b2119;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
 }
 
 .tier-name {
+  grid-area: name;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .tiers b {
-  font-size: 0.95rem;
+  grid-area: odds;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
 
 .tiers small {
+  grid-area: count;
+  justify-self: end;
   color: #a8957f;
-  font-size: 0.7rem;
+  font-size: 0.64rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The most common tier has no ceiling: it comes every Dig, said where the bar would be. */
+.tiers b + small {
+  grid-area: bar;
+  justify-self: start;
 }
 
 .ceiling-bar {
+  grid-area: bar;
+  align-self: center;
   height: 4px;
   border-radius: 2px;
   background: #3e3026;
@@ -217,18 +476,11 @@ body {
   font-weight: 600;
 }
 
-/* A Relic is a named object, not a stack. */
-.chips .relic {
-  padding: 1px 7px;
-  border: 1px solid;
-  border-radius: 10px;
-}
-
 .level {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
 .bar {
@@ -253,15 +505,11 @@ body {
 
 .layers {
   display: flex;
+  flex-direction: column;
   gap: 6px;
-  margin: 0 0 4px;
+  margin: 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
-}
-
-.layers li {
-  flex: 1 0 auto;
 }
 
 .layers button {
@@ -271,13 +519,13 @@ body {
   gap: 1px;
   width: 100%;
   min-height: 44px;
-  padding: 5px 10px;
+  padding: 5px 12px;
   border: 2px solid #3a2c22;
   border-radius: 8px;
   background: #2c221b;
   color: inherit;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 600;
   text-align: left;
   white-space: nowrap;
@@ -292,6 +540,8 @@ body {
 }
 
 .layers small {
+  display: flex;
+  gap: 8px;
   color: #a8957f;
   font-size: 0.72rem;
   font-weight: 400;
@@ -320,52 +570,20 @@ body {
   outline-offset: 2px;
 }
 
-/* Each Track's Scene, one tap away, over the bottom right of the Scene. */
-.scene-switch {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 2px solid #3a2c22;
-  border-radius: 12px;
-  background: rgba(23, 18, 14, 0.86);
-}
-
-.scene-switch button {
-  min-height: 40px;
-  padding: 6px 14px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: #a8957f;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.scene-switch button[aria-pressed="true"] {
-  background: #e9c23f;
-  color: #2a1d0e;
-}
-
-.scene-switch button:focus-visible {
-  outline: 3px solid #fff3b0;
-  outline-offset: 1px;
-}
-
 /* A recipe for the machine's slot: one tap gives it to the machine. */
 .recipes {
   display: flex;
-  flex-direction: column;
+  flex: 1;
   gap: 6px;
-  margin: 0 0 4px;
+  min-width: 0;
+  margin: 0;
   padding: 0;
   list-style: none;
+  overflow-x: auto;
+}
+
+.recipes li {
+  flex: 1 0 auto;
 }
 
 .recipes button {
@@ -374,10 +592,11 @@ body {
   align-items: center;
   gap: 1px 8px;
   width: 100%;
-  min-height: 48px;
+  height: 100%;
+  min-height: 52px;
   padding: 6px 12px;
   border: 2px solid #3a2c22;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #2c221b;
   color: inherit;
   font: inherit;
@@ -410,8 +629,9 @@ body {
 }
 
 .dig {
-  margin-top: 4px;
-  padding: 14px;
+  flex: 1;
+  min-height: 52px;
+  padding: 10px;
   border: none;
   border-radius: 12px;
   background: #e9c23f;
@@ -435,55 +655,96 @@ body {
   outline-offset: 2px;
 }
 
-/* Export and import: a small button over the Scene opens a sheet over the panel. */
-.save-toggle {
-  position: absolute;
-  top: calc(10px + env(safe-area-inset-top));
-  right: 10px;
-  padding: 6px 12px;
-  border: 2px solid #3a2c22;
-  border-radius: 8px;
-  background: rgba(34, 26, 20, 0.85);
-  color: #f1e6d6;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.sheet {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+/* The Hub: each Track one tap from its Scene, then the Missions. */
+.hub-tracks {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
-  background: #221a14;
-  border-top: 2px solid #3a2c22;
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.sheet header {
+.hub-tracks button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid #3a2c22;
+  border-radius: 10px;
+  background: #2c221b;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hub-tracks button[aria-current="true"] {
+  border-color: #e9c23f;
+}
+
+.hub-track {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hub-level {
+  color: #e9c23f;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.hub-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #d8cab6;
 }
 
-.sheet .close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 8px;
-  background: #3a2c22;
-  color: #f1e6d6;
-  font: inherit;
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
+.hub-item .status {
+  flex: none;
+  width: 60px;
+  padding: 1px 0;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
-.sheet textarea {
+.hub-item.ready .status {
+  background: #e9c23f;
+  color: #2a1d0e;
+}
+
+.hub-item.running .status {
+  background: #2f5a31;
+  color: #c6f0c7;
+}
+
+.hub-item.blocked .status {
+  background: #5e2a22;
+  color: #ffc9bd;
+}
+
+.hub-mission {
+  padding: 8px 12px;
+  border: 2px solid #3a2c22;
+  border-radius: 10px;
+  background: #2b2119;
+  font-size: 0.9rem;
+}
+
+/* Export and import. */
+.panel textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 8px;
@@ -497,12 +758,12 @@ body {
   resize: none;
 }
 
-.sheet .actions {
+.actions {
   display: flex;
   gap: 8px;
 }
 
-.sheet .actions button {
+.actions button {
   flex: 1;
   padding: 10px;
   border: none;
@@ -514,7 +775,7 @@ body {
   cursor: pointer;
 }
 
-.sheet .actions button:disabled {
+.actions button:disabled {
   background: #3a2c22;
   color: #8a7a68;
   cursor: default;
@@ -526,55 +787,151 @@ body {
   color: #a8957f;
 }
 
-/* Wide screens: the Scene and the panel side by side. */
+/* Where a Find or a Part comes from and what it is used for, over everything. */
+.lookup {
+  width: min(340px, calc(100vw - 24px));
+  max-height: 70dvh;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid #3a2c22;
+  border-radius: 14px;
+  background: #221a14;
+  color: inherit;
+  animation: panel-in 160ms ease-out;
+}
+
+.lookup::backdrop {
+  background: rgba(10, 7, 5, 0.6);
+}
+
+.lookup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 16px;
+}
+
+.lookup header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lookup h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.lookup header small {
+  color: #a8957f;
+  font-size: 0.8rem;
+}
+
+.lookup h3 {
+  margin: 6px 0 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8957f;
+}
+
+.lookup p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #3a2c22;
+  border-radius: 8px;
+  background: #2b2119;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.links small {
+  color: #a8957f;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/*
+ * Wide screens: the Scene, and beside it a column with the panel above the
+ * dock. `useWide.ts` uses the same query.
+ */
 @media (min-width: 800px) and (min-aspect-ratio: 1/1) {
   .app {
-    flex-direction: row;
+    grid-template:
+      "scene panel" minmax(0, 1fr)
+      "scene dock" auto
+      / minmax(0, 1fr) 320px;
   }
 
-  .panel {
-    flex: none;
-    width: 300px;
-    box-sizing: border-box;
-    padding: 20px;
-    border-top: none;
+  /* The column's background, behind the panel and the dock. */
+  .app::before {
+    content: "";
+    grid-column: 2;
+    grid-row: 1 / -1;
     border-left: 2px solid #3a2c22;
+    background: #221a14;
   }
 
-  .held {
-    flex: 0 1 auto;
+  .panel-area {
+    grid-area: panel;
+    align-self: stretch;
     max-height: none;
-    align-content: flex-start;
+    margin: 0;
+    padding: 4px 20px 16px 22px;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    animation: none;
   }
 
-  .dig {
-    margin-top: auto;
+  .panel > header {
+    background: #221a14;
+  }
+
+  .dock {
+    padding: 12px 20px 20px 22px;
+    border-top: 2px solid #3a2c22;
+    background: none;
+  }
+
+  /* Beside the Scene, its own panels are already in sight. */
+  .dock .opener {
+    display: none;
   }
 
   .tiers {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .layers {
+  .dock .dock-actions {
     flex-direction: column;
   }
 
-  /* Over the top right of the Scene, beside the panel. */
-  .save-toggle {
-    right: 312px;
-  }
-
-  .sheet {
-    top: 0;
-    left: auto;
-    right: 300px;
-    bottom: auto;
-    width: 340px;
-    box-sizing: border-box;
-    padding: 14px;
-    border-top: none;
-    border-left: 2px solid #3a2c22;
-    border-bottom: 2px solid #3a2c22;
-    border-bottom-left-radius: 12px;
+  .recipes {
+    flex-direction: column;
   }
 }

@@ -1,46 +1,81 @@
-import { useState, type ComponentType } from "react";
+import { useState } from "react";
 import { selectScenes, type TrackId } from "../core";
-import { createFactoryScene } from "../scenes/factory";
-import { createMiningScene } from "../scenes/mining";
 import type { Scene } from "../scenes/scene";
-import { FactoryPanel } from "./FactoryPanel";
-import { MiningPanel } from "./MiningPanel";
+import { LookupProvider } from "./lookup";
 import { MissionCard } from "./MissionCard";
-import { SavePanel } from "./SavePanel";
+import { PanelArea } from "./PanelArea";
+import { HUB_PANEL, PANELS } from "./panels";
 import { SceneCanvas } from "./SceneCanvas";
-import { SceneSwitch } from "./SceneSwitch";
-import { useGame } from "./store";
+import { SceneNav } from "./SceneNav";
+import { useGame, useGameStore } from "./store";
+import { TRACK_DISPLAYS } from "./trackDisplays";
+import { useWide } from "./useWide";
 
-/** The panel beside each Track's Scene. */
-const PANELS: Readonly<Record<TrackId, ComponentType>> = {
-  mining: MiningPanel,
-  factory: FactoryPanel,
-};
-
+/**
+ * The Scene in view, with the Scene navigation, the corner buttons and the
+ * active Mission over its top; the dock under it, with the Track's core
+ * actions; and the panel area, over the bottom of the Scene on a phone held
+ * upright and beside it on a wide screen.
+ */
 export function App() {
   // Each Scene is made once, so its animations carry on when it comes back into view.
-  const [scenes] = useState((): Readonly<Record<TrackId, Scene>> => ({
-    mining: createMiningScene(),
-    factory: createFactoryScene(),
-  }));
+  const [scenes] = useState(
+    () =>
+      Object.fromEntries(
+        Object.entries(TRACK_DISPLAYS).map(([track, display]) => [track, display.createScene()]),
+      ) as Record<TrackId, Scene>,
+  );
   const inView = useGame(selectScenes).find((scene) => scene.inView)!.track;
-  const Panel = PANELS[inView];
-  const [saveOpen, setSaveOpen] = useState(false);
+  const send = useGameStore((store) => store.send);
+  const wide = useWide();
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const scenePanels = PANELS.filter(({ track }) => track === inView);
+  const cornerPanels = PANELS.filter(({ track }) => track === null);
+  // A panel of another Track's Scene is not shown here.
+  const open = [HUB_PANEL, ...PANELS].find(({ id, track }) => id === openId && (track === null || track === inView));
+  const toggle = (id: string) => setOpenId(open?.id === id ? null : id);
+  const close = () => setOpenId(null);
+  const showScene = (track: TrackId) => {
+    send({ type: "showScene", track });
+    close();
+  };
+  const { Info, Actions } = TRACK_DISPLAYS[inView];
 
   return (
-    <main className="app">
-      <SceneCanvas scene={scenes[inView]}>
-        <MissionCard />
-        <SceneSwitch />
-      </SceneCanvas>
-      <Panel />
-      {saveOpen ? (
-        <SavePanel onClose={() => setSaveOpen(false)} />
-      ) : (
-        <button type="button" className="save-toggle" onClick={() => setSaveOpen(true)}>
-          Save
-        </button>
-      )}
-    </main>
+    <LookupProvider showScene={showScene}>
+      <main className="app">
+        <SceneCanvas scene={scenes[inView]}>
+          <div className="hud">
+            <SceneNav hubOpen={open === HUB_PANEL} onHub={() => toggle(HUB_PANEL.id)} onScene={showScene} />
+            <div className="corner">
+              {cornerPanels.map(({ id, title }) => (
+                <button key={id} type="button" aria-pressed={open?.id === id} onClick={() => toggle(id)}>
+                  {title}
+                </button>
+              ))}
+            </div>
+            <MissionCard />
+          </div>
+        </SceneCanvas>
+        {open ? (
+          <PanelArea panels={[open]} onClose={close} />
+        ) : (
+          // On a wide screen, the Scene's own panels sit beside it while no other panel is open.
+          wide && <PanelArea panels={scenePanels} />
+        )}
+        <footer className="dock">
+          {Info && <Info />}
+          <div className="dock-actions">
+            {scenePanels.map(({ id, title }) => (
+              <button key={id} type="button" className="opener" aria-pressed={open?.id === id} onClick={() => toggle(id)}>
+                {title}
+              </button>
+            ))}
+            <Actions />
+          </div>
+        </footer>
+      </main>
+    </LookupProvider>
   );
 }
