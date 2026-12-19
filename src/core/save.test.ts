@@ -4,6 +4,7 @@ import {
   applyCommand,
   deserialise,
   newGame,
+  selectActiveMission,
   selectHeld,
   selectLastDig,
   serialise,
@@ -13,9 +14,9 @@ import {
 } from ".";
 
 /**
- * A save written by every save version so far, and what it held. Raising the
- * save version adds one written by the new version, so each later change has
- * to keep all of them loading.
+ * A save written by every save version so far, what it held and which Story
+ * Mission was active in it. Raising the save version adds one written by the
+ * new version, so each later change has to keep all of them loading.
  */
 const SAVES_FROM_EVERY_VERSION = [
   {
@@ -23,6 +24,14 @@ const SAVES_FROM_EVERY_VERSION = [
     text: "N4IgbgpgTgzglgewHYgFwEYA0IDGALCHAazRABMAWCsnAMwGYBOEbAcwEMBbCNUKdpGQSc0AJgoAOdIwAMAVnQVsnOElWte5OKxhoKM7ABt2MAC4AxVWVKnVAeSg8AvtgKHrqULaQOeGLLgIAA5B0L5o0thwUMjhqADs2FwARtDmCDDwhmj0TnlAA===",
     digs: 40,
     held: { copperOre: 19, tinOre: 11, ironOre: 7, amberFossil: 3 },
+    mission: 1,
+  },
+  {
+    version: 2,
+    text: "N4IgbgpgTgzglgewHYgFwCYA0IDGALCHAazRABMyAOAVgEMIA2CEbAc1oFtnVQpakyCDmnTUAjAE4A7AwYBmSnOwc4SVazSgycVjDQMADNgA2tGABcAYqrKk4UZAHkozAL7YCx2zxD2nLtDEpbBwEAAcw6GdudAAWbHNVaLQ5LBBOACNoSwQYeGMRdxALBCgAT01cITDjCHMIbyUQVgRaYwBlc1ooczRYymwAVyRjBGIGtABtAF1XOaA",
+    digs: 60,
+    held: { copperOre: 24, tinOre: 32, ironOre: 17, amberFossil: 2 },
+    mission: 4,
   },
 ];
 
@@ -133,6 +142,7 @@ describe("save", () => {
     expectShapeOf(newGame(1), game, "game");
     expect(selectLastDig(game)?.number).toBe(save.digs);
     expect(Object.fromEntries(selectHeld(game).map(({ find, count }) => [find, count]))).toEqual(save.held);
+    expect(selectActiveMission(game)?.number).toBe(save.mission);
     expect(selectLastDig(dig(game, 1))?.number).toBe(save.digs + 1);
   });
 

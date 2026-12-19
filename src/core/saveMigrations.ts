@@ -9,6 +9,10 @@ export type SavedGame = Readonly<Record<string, unknown>>;
  * save from the version before to the older-save test. A migration writes its
  * values out: a `new…State()` call would change under it later.
  */
-export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [];
+export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
+  // 1 → 2: Story Missions. An older game has completed none, unlocked nothing,
+  // and the first goal counts from zero, as in a new game.
+  (game) => ({ ...game, story: { completed: 0, goalStart: 0, unlocked: [] } }),
+];
 
 export const SAVE_VERSION = SAVE_MIGRATIONS.length + 1;
