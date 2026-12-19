@@ -6,10 +6,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] Exactly one Story Mission is active, and they come in a fixed order
-- [ ] The active Mission's goal and progress are visible without opening a panel
-- [ ] Completing a Mission pays its reward and makes the next one active (test)
-- [ ] A Mission's goal is evaluated by the core from game state (test)
-- [ ] A system that a Mission unlocks is absent from the core's selectors until that Mission is complete (test)
-- [ ] Mission text is at most two lines
-- [ ] The chain is content data: adding a Mission needs no change to rules
+- [x] Exactly one Story Mission is active, and they come in a fixed order
+- [x] The active Mission's goal and progress are visible without opening a panel
+- [x] Completing a Mission pays its reward and makes the next one active (test)
+- [x] A Mission's goal is evaluated by the core from game state (test)
+- [x] A system that a Mission unlocks is absent from the core's selectors until that Mission is complete (test)
+- [x] Mission text is at most two lines
+- [x] The chain is content data: adding a Mission needs no change to rules
