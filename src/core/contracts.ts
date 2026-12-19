@@ -17,7 +17,7 @@ import { settleStory } from "./story";
 import { trackUnlocked } from "./tracks";
 
 /** A Contract a Track offers now. */
-export interface OfferedContract {
+interface OfferedContract {
   /** Its id in its Track's pool. */
   readonly id: string;
   /** How many its goal asks for, set by its Track's level when it was given. */
@@ -27,7 +27,7 @@ export interface OfferedContract {
 }
 
 /** One Track's Contracts. */
-export interface TrackContractsState {
+interface TrackContractsState {
   /** The Contracts on offer, each in its place. */
   readonly offered: readonly OfferedContract[];
   /** Where in the Track's pool the next Contract is looked for. */
@@ -41,11 +41,6 @@ export type ContractsState = Readonly<Partial<Record<TrackId, TrackContractsStat
 
 export function newContractsState(): ContractsState {
   return {};
-}
-
-/** Whether Contracts exist for the player: once a Story Mission has unlocked them. */
-export function contractsUnlocked(game: GameState): boolean {
-  return game.story.unlocked.includes(CONTRACTS_SYSTEM);
 }
 
 /** How far the player has come in each Track, from 1: its Contracts ask for more as it grows. */
@@ -133,9 +128,9 @@ function settleTrack(game: GameState, track: TrackId, content: Content): GameSta
   return { ...game, contracts: { ...game.contracts, [track]: state } };
 }
 
-/** The game with every unlocked Track offering Contracts, once Contracts are unlocked. */
+/** The game with every unlocked Track offering Contracts, once a Story Mission has unlocked them. */
 function settleContracts(game: GameState, content: Content): GameState {
-  if (!contractsUnlocked(game)) return game;
+  if (!game.story.unlocked.includes(CONTRACTS_SYSTEM)) return game;
   for (const track of TRACK_IDS) {
     if (trackUnlocked(game, track)) game = settleTrack(game, track, content);
   }
