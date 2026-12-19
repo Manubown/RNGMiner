@@ -26,7 +26,7 @@ type TrackStep = (game: GameState, ms: number, content: Content) => GameState;
 const TIMED_TRACKS: readonly (readonly [TrackId, TrackStep])[] = [["factory", stepFactory]];
 
 /** Whether a Track moves with time now: only while its Scene is the one in view. */
-function trackAdvances(game: GameState, track: TrackId): boolean {
+export function trackAdvances(game: GameState, track: TrackId): boolean {
   return game.scene.inView === track;
 }
 

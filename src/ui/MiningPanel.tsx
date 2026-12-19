@@ -1,14 +1,7 @@
-import { selectLayers, selectMiningLevel, type RequirementStatus } from "../core";
+import { selectLayers, selectMiningLevel } from "../core";
 import { HeldFinds } from "./HeldFinds";
 import { useGame, useGameStore } from "./store";
 import { TierList } from "./TierList";
-
-function requirementText(requirement: RequirementStatus): string {
-  switch (requirement.kind) {
-    case "miningLevel":
-      return `Mining level ${requirement.level}`;
-  }
-}
 
 /** Beside the Mining Scene: the Mining level, the layers, each rarity tier, the Ore and Relics held, and Dig. */
 export function MiningPanel() {
@@ -63,7 +56,7 @@ export function MiningPanel() {
                     ? "Go deeper"
                     : layer.requirements.map((requirement, index) => (
                         <span key={index} className={requirement.met ? "met" : undefined}>
-                          {requirementText(requirement)}
+                          {requirement.text}
                         </span>
                       ))}
                 </small>

@@ -57,7 +57,7 @@ describe("depth layers, with a layer added in the test", () => {
       reached: false,
       current: false,
       ready: false,
-      requirements: [{ kind: "miningLevel", level: 2, met: false }],
+      requirements: [{ kind: "miningLevel", level: 2, met: false, text: "Mining level 2" }],
     });
   });
 
@@ -70,7 +70,7 @@ describe("depth layers, with a layer added in the test", () => {
     expect(selectLayers(game, content)[1]).toMatchObject({
       reached: false,
       ready: true,
-      requirements: [{ kind: "miningLevel", level: 2, met: true }],
+      requirements: [{ kind: "miningLevel", level: 2, met: true, text: "Mining level 2" }],
     });
 
     game = applyCommand(game, { type: "goDeeper" }, content);

@@ -7,10 +7,12 @@ import { TRACK_IDS, TRACKS, type TrackId } from "./content/tracks";
 import { inputsOf, machineStatus, recipeOf, type MachineStatus } from "./factory";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
+import { reportTrack, type TrackReport } from "./hub";
+import { heldCount, resourceKindText, resourceName, unlockedFlows, type Resource } from "./lookup";
 import { canGoDeeper, currentLayer } from "./layers";
 import { miningLevel, type MiningLevel } from "./miningLevel";
 import { goalProgress, goalText, rewardText } from "./missions";
-import { requirementMet } from "./requirements";
+import { requirementMet, requirementText } from "./requirements";
 import { trackUnlocked } from "./tracks";
 
 /** A rarity tier as the player sees it: its odds, its ceiling and how close it is. */
@@ -72,7 +74,8 @@ export function selectMiningLevel(game: GameState): MiningLevel {
   return miningLevel(game.mining.experience);
 }
 
-export type RequirementStatus = Requirement & { readonly met: boolean };
+/** A requirement, whether it is met, and what it asks for in a few words. */
+export type RequirementStatus = Requirement & { readonly met: boolean; readonly text: string };
 
 /** A depth layer as the player sees it: a layer not yet reached shows its requirements, never its Finds. */
 export interface Layer {
@@ -98,7 +101,11 @@ export function selectLayers(game: GameState, content: Content = CONTENT): Layer
     reached: depth <= game.mining.deepest,
     current: depth === game.mining.depth,
     ready: ready && depth === game.mining.deepest + 1,
-    requirements: requirements.map((requirement) => ({ ...requirement, met: requirementMet(game, requirement) })),
+    requirements: requirements.map((requirement) => ({
+      ...requirement,
+      met: requirementMet(game, requirement),
+      text: requirementText(requirement),
+    })),
   }));
 }
 
@@ -156,6 +163,56 @@ export function selectScenes(game: GameState): TrackScene[] {
     name: TRACKS[track].name,
     inView: game.scene.inView === track,
   }));
+}
+
+/** A Track as the Hub shows it: its Scene, its level and what in it is ready, running or blocked. */
+export interface HubTrack extends TrackScene, TrackReport {}
+
+/** Every Track that exists for the player, in the order the Tracks unlock, as the Hub shows it. */
+export function selectHub(game: GameState, content: Content = CONTENT): HubTrack[] {
+  return selectScenes(game).map((scene) => ({ ...scene, ...reportTrack(game, scene.track, content) }));
+}
+
+/** A way a resource comes from or goes to, in the Track where it happens. */
+export interface ResourceLink {
+  readonly track: TrackId;
+  /** The way in one short line. */
+  readonly text: string;
+}
+
+/** Where a Find or a Part comes from and what it is used for. */
+export interface Lookup {
+  readonly resource: Resource;
+  readonly name: string;
+  /** What it is, such as "Rare Relic" or "Tier 1 Part". */
+  readonly what: string;
+  /** Every way the player has unlocked that gives it. */
+  readonly from: readonly ResourceLink[];
+  /** Every way the player has unlocked that uses it up. */
+  readonly usedFor: readonly ResourceLink[];
+}
+
+/**
+ * Every Find and Part the player holds or has unlocked a way to get or use,
+ * Finds first, each with where it comes from and what it is used for. Both
+ * are read from the content, limited to what the player has unlocked.
+ */
+export function selectLookups(game: GameState, content: Content = CONTENT): Lookup[] {
+  const flows = unlockedFlows(game, content);
+  const resources: Resource[] = [
+    ...FIND_IDS.map((id) => ({ kind: "find", id }) as const),
+    ...PART_IDS.map((id) => ({ kind: "part", id }) as const),
+  ];
+  const links = (side: "takes" | "gives", resource: Resource): ResourceLink[] =>
+    flows
+      .filter((flow) => flow[side].some(({ kind, id }) => kind === resource.kind && id === resource.id))
+      .map(({ track, text }) => ({ track, text }));
+  return resources.flatMap((resource) => {
+    const from = links("gives", resource);
+    const usedFor = links("takes", resource);
+    if (from.length === 0 && usedFor.length === 0 && heldCount(game, resource) === 0) return [];
+    return [{ resource, name: resourceName(resource), what: resourceKindText(resource), from, usedFor }];
+  });
 }
 
 export interface RecipeInput {
