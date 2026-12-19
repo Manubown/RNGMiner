@@ -29,18 +29,24 @@ export function selectOdds(game: GameState, content: Content = CONTENT): TierLuc
   }));
 }
 
-interface FindDescription {
-  readonly find: FindId;
-  readonly name: string;
+/** What a Find's rarity tier says about it. */
+interface TierDescription {
   readonly tier: TierId;
+  /** The name of the tier. */
+  readonly tierName: string;
   /** Ore or a Relic, which follows from the tier. */
   readonly kind: FindKind;
 }
 
+interface FindDescription extends TierDescription {
+  readonly find: FindId;
+  readonly name: string;
+}
+
 function describeFind(find: FindId): FindDescription {
   const { name, tier } = FINDS[find];
-  const { kind } = RARITY_TIERS.find(({ id }) => id === tier)!;
-  return { find, name, tier, kind };
+  const { name: tierName, kind } = RARITY_TIERS.find(({ id }) => id === tier)!;
+  return { find, name, tier, tierName, kind };
 }
 
 export interface HeldFind extends FindDescription {
@@ -60,13 +66,59 @@ export function selectHeld(game: GameState): HeldFind[] {
 export interface LastDig extends FindDescription {
   /** Which Dig this was, counting from 1. */
   readonly number: number;
+  /** Whether this Dig discovered its Find: the player had never got one before. */
+  readonly firstDiscovery: boolean;
 }
 
 /** The latest Dig and its Find, or null before the first Dig. */
 export function selectLastDig(game: GameState): LastDig | null {
   const find = game.mining.lastFind;
   if (find === null) return null;
-  return { number: game.mining.digs, ...describeFind(find) };
+  const number = game.mining.digs;
+  return { number, ...describeFind(find), firstDiscovery: game.collectionLog.discovered[find] === number };
+}
+
+/**
+ * One distinct Find in the Collection Log. A Find not yet discovered shows only
+ * its tier and where it comes from, never its name or picture.
+ */
+export type CollectionLogEntry = (
+  | (TierDescription & { readonly discovered: false })
+  | (FindDescription & { readonly discovered: true })
+) & {
+  /** The names of the layers reached whose Digs can yield it, from the first one down. */
+  readonly layers: readonly string[];
+};
+
+export interface CollectionLog {
+  /** How many distinct Finds the player has discovered. */
+  readonly discovered: number;
+  /** How many distinct Finds the log lists. */
+  readonly total: number;
+  /**
+   * Every Find a Dig in a layer reached can yield, and every other Find
+   * discovered, from the most common tier to the rarest. A Find only deeper
+   * layers yield is not listed until the player has one.
+   */
+  readonly entries: readonly CollectionLogEntry[];
+}
+
+/** The Collection Log: what the player has discovered, and what is still missing. */
+export function selectCollectionLog(game: GameState, content: Content = CONTENT): CollectionLog {
+  const reached = content.layers.slice(0, game.mining.deepest + 1);
+  const entries: CollectionLogEntry[] = [];
+  for (const find of FIND_IDS) {
+    const layers = reached.filter(({ table }) => table.finds.includes(find)).map(({ name }) => name);
+    const description = describeFind(find);
+    if (find in game.collectionLog.discovered) {
+      entries.push({ ...description, discovered: true, layers });
+    } else if (layers.length > 0) {
+      const { tier, tierName, kind } = description;
+      entries.push({ tier, tierName, kind, discovered: false, layers });
+    }
+  }
+  const discovered = entries.filter((entry) => entry.discovered).length;
+  return { discovered, total: entries.length, entries };
 }
 
 /** The Mining level and the progress towards the next one. */

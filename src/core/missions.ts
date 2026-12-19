@@ -1,3 +1,4 @@
+import { discover } from "./collectionLog";
 import { FIND_IDS, FINDS } from "./content/finds";
 import type { Goal, Reward } from "./content/missions";
 import { PARTS } from "./content/parts";
@@ -50,14 +51,17 @@ export function goalText(goal: Goal): string {
   return kindOf(goal).text(goal);
 }
 
-/** The game with a reward paid. */
+/** The game with a reward paid. A Find the player had never got is discovered by it. */
 export function payReward(game: GameState, reward: Reward): GameState {
   const held = { ...game.held };
+  let collectionLog = game.collectionLog;
   for (const find of FIND_IDS) {
     const count = reward.finds[find];
-    if (count) held[find] = (held[find] ?? 0) + count;
+    if (!count) continue;
+    held[find] = (held[find] ?? 0) + count;
+    collectionLog = discover(collectionLog, find, null);
   }
-  return { ...game, held };
+  return { ...game, held, collectionLog };
 }
 
 /** A reward in one short line, or "" for a reward of nothing. */

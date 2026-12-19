@@ -347,6 +347,15 @@ body {
   background: #3a2e1f;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* A Find or a Part; one tap looks it up. */
 .chips {
   display: flex;
@@ -874,6 +883,136 @@ body {
   text-transform: uppercase;
 }
 
+/* The Collection Log's button shows how much is discovered, and glows as each new discovery lands. */
+.opener:has(.log-face) {
+  display: flex;
+  padding: 0;
+}
+
+.log-face {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 10px;
+  animation: log-found 700ms ease-out 450ms;
+}
+
+.log-face svg {
+  fill: #e9c23f;
+}
+
+.log-face b {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes log-found {
+  30% {
+    background: rgba(98, 76, 26, 0.95);
+    box-shadow: 0 0 0 4px rgba(233, 194, 63, 0.45), 0 0 18px rgba(233, 194, 63, 0.7);
+  }
+}
+
+.log-count {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #a8957f;
+}
+
+.log-count b {
+  color: #f1e6d6;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.log-tiers h3 {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.log-tiers h3 span {
+  color: #a8957f;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log-entries li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #2b2119;
+  font-size: 0.88rem;
+}
+
+.find-picture,
+.unknown {
+  flex: none;
+}
+
+.log-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.log-entries small {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: #a8957f;
+  font-size: 0.72rem;
+  text-align: right;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.undiscovered {
+  color: #8a7a68;
+}
+
+.undiscovered .log-name {
+  letter-spacing: 0.1em;
+}
+
+.unknown {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px dashed;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 /*
  * Wide screens: the Scene, and beside it a column with the panel above the
  * dock. `useWide.ts` uses the same query.
@@ -918,17 +1057,22 @@ body {
     background: none;
   }
 
-  /* Beside the Scene, its own panels are already in sight. */
-  .dock .opener {
-    display: none;
-  }
-
   .tiers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* The panels' buttons on one row, the core actions below them. */
   .dock .dock-actions {
-    flex-direction: column;
+    flex-wrap: wrap;
+  }
+
+  .opener {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+
+  .dock-actions > :not(.opener) {
+    flex-basis: 100%;
   }
 
   .recipes {

@@ -49,9 +49,9 @@ export function App() {
           <div className="hud">
             <SceneNav hubOpen={open === HUB_PANEL} onHub={() => toggle(HUB_PANEL.id)} onScene={showScene} />
             <div className="corner">
-              {cornerPanels.map(({ id, title }) => (
+              {cornerPanels.map(({ id, title, Opener }) => (
                 <button key={id} type="button" aria-pressed={open?.id === id} onClick={() => toggle(id)}>
-                  {title}
+                  {Opener ? <Opener /> : title}
                 </button>
               ))}
             </div>
@@ -67,9 +67,9 @@ export function App() {
         <footer className="dock">
           {Info && <Info />}
           <div className="dock-actions">
-            {scenePanels.map(({ id, title }) => (
+            {scenePanels.map(({ id, title, Opener }) => (
               <button key={id} type="button" className="opener" aria-pressed={open?.id === id} onClick={() => toggle(id)}>
-                {title}
+                {Opener ? <Opener /> : title}
               </button>
             ))}
             <Actions />

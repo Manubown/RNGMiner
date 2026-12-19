@@ -33,6 +33,12 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
     factory: { machines: [{ recipe: null, progress: 0 }], made: {} },
     parts: {},
   }),
+  // 5 → 6: the Collection Log. Every Find an older game holds is discovered;
+  // which Dig discovered it is unknown, so none is named.
+  (game) => ({
+    ...game,
+    collectionLog: { discovered: Object.fromEntries(Object.keys(game.held as SavedGame).map((find) => [find, null])) },
+  }),
 ];
 
 export const SAVE_VERSION = SAVE_MIGRATIONS.length + 1;

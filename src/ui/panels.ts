@@ -1,5 +1,7 @@
 import type { ComponentType } from "react";
 import type { TrackId } from "../core";
+import { CollectionLogOpener } from "./CollectionLogOpener";
+import { CollectionLogPanel } from "./CollectionLogPanel";
 import { FactoryPanel } from "./FactoryPanel";
 import { HeldFinds } from "./HeldFinds";
 import { HubPanel } from "./HubPanel";
@@ -24,6 +26,8 @@ export interface PanelDefinition {
    * for one every Scene offers, with a button over its top corner.
    */
   readonly track: TrackId | null;
+  /** What the button that opens it shows, when not just its title. */
+  readonly Opener?: ComponentType;
   readonly Body: ComponentType<PanelProps>;
 }
 
@@ -35,6 +39,13 @@ export interface PanelDefinition {
 export const PANELS: readonly PanelDefinition[] = [
   { id: "layers", title: "Layers", track: "mining", Body: LayersPanel },
   { id: "finds", title: "Finds", track: "mining", Body: HeldFinds },
+  {
+    id: "collectionLog",
+    title: "Collection Log",
+    track: "mining",
+    Opener: CollectionLogOpener,
+    Body: CollectionLogPanel,
+  },
   { id: "factoryStock", title: "Ore & Parts", track: "factory", Body: FactoryPanel },
   { id: "save", title: "Save", track: null, Body: SavePanel },
 ];
