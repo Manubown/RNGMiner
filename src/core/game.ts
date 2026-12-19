@@ -1,22 +1,35 @@
 import type { FindId } from "./content/finds";
+import type { PartId } from "./content/parts";
+import { newFactoryState, type FactoryState } from "./factory";
 import { newMiningState, type MiningState } from "./mining";
 import { seedRandom, type RandomState } from "./random";
 import { newStoryState, type StoryState } from "./story";
+import { newTimeState, type TimeState } from "./time";
+import { newSceneState, type SceneState } from "./tracks";
 
 /** The whole game: plain data, so a save can hold it as it is. */
 export interface GameState {
   readonly random: RandomState;
+  readonly time: TimeState;
   readonly mining: MiningState;
   /** How many of each Find the player holds; a Find never held is absent. */
   readonly held: Readonly<Partial<Record<FindId, number>>>;
   readonly story: StoryState;
+  readonly scene: SceneState;
+  readonly factory: FactoryState;
+  /** How many of each Part the player holds; a Part never held is absent. */
+  readonly parts: Readonly<Partial<Record<PartId, number>>>;
 }
 
 export function newGame(seed: number): GameState {
   return {
     random: seedRandom(seed),
+    time: newTimeState(),
     mining: newMiningState(),
     held: {},
     story: newStoryState(),
+    scene: newSceneState(),
+    factory: newFactoryState(),
+    parts: {},
   };
 }

@@ -1,10 +1,14 @@
 import { CONTENT, type Content } from "./content";
 import { FIND_TABLE } from "./content/findTable";
 import { FIND_IDS, FINDS, type FindId } from "./content/finds";
+import { PART_IDS, PARTS, type PartId } from "./content/parts";
 import type { TierId } from "./content/rarityTiers";
+import { TRACK_IDS, TRACKS, type TrackId } from "./content/tracks";
+import { inputsOf, machineStatus, recipeOf, type MachineStatus } from "./factory";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
 import { goalProgress, goalText, rewardText } from "./missions";
+import { trackUnlocked } from "./tracks";
 
 /** The odds of every rarity tier the next Dig can yield: the odds the roll uses. */
 export function selectOdds(_game: GameState): TierOdds[] {
@@ -81,4 +85,94 @@ export function selectUnlockedSystems(game: GameState, content: Content = CONTEN
   return Object.entries(content.systems)
     .filter(([id]) => game.story.unlocked.includes(id))
     .map(([id, { name }]) => ({ id, name }));
+}
+
+export interface TrackScene {
+  readonly track: TrackId;
+  readonly name: string;
+  /** Whether this is the Scene in view. */
+  readonly inView: boolean;
+}
+
+/** The Scene of every Track that exists for the player, in the order the Tracks unlock. */
+export function selectScenes(game: GameState): TrackScene[] {
+  return TRACK_IDS.filter((track) => trackUnlocked(game, track)).map((track) => ({
+    track,
+    name: TRACKS[track].name,
+    inView: game.scene.inView === track,
+  }));
+}
+
+export interface RecipeInput {
+  readonly find: FindId;
+  readonly name: string;
+  readonly count: number;
+}
+
+export interface FactoryRecipe {
+  readonly id: string;
+  /** The Part it makes. */
+  readonly part: PartId;
+  /** The name of the Part it makes. */
+  readonly name: string;
+  readonly tier: number;
+  /** What each Part uses up. */
+  readonly inputs: readonly RecipeInput[];
+  /** How long each Part takes. */
+  readonly seconds: number;
+}
+
+export interface FactoryMachine {
+  /** The id of the recipe in the machine's slot, or null while it has none. */
+  readonly recipe: string | null;
+  readonly status: MachineStatus;
+  /** How far the machine is through the Part it is making, from 0 to 1. */
+  readonly progress: number;
+}
+
+export interface Factory {
+  /** One machine per slot. */
+  readonly machines: readonly FactoryMachine[];
+  /** Every recipe a machine can be given. */
+  readonly recipes: readonly FactoryRecipe[];
+  /** How many Parts the Factory has made since the game began. */
+  readonly partsMade: number;
+}
+
+/** The Factory's machines and the recipes they can be given, or null until a Story Mission unlocks the Factory. */
+export function selectFactory(game: GameState, content: Content = CONTENT): Factory | null {
+  if (!trackUnlocked(game, "factory")) return null;
+  return {
+    machines: game.factory.machines.map((machine) => ({
+      recipe: machine.recipe,
+      status: machineStatus(game, machine, content),
+      progress: machine.progress / (recipeOf(machine, content)?.ms ?? 1),
+    })),
+    recipes: Object.entries(content.recipes).map(([id, recipe]) => ({
+      id,
+      part: recipe.part,
+      name: PARTS[recipe.part].name,
+      tier: PARTS[recipe.part].tier,
+      inputs: inputsOf(recipe).map(([find, count]) => ({ find, name: FINDS[find].name, count })),
+      seconds: recipe.ms / 1000,
+    })),
+    partsMade: PART_IDS.reduce((sum, part) => sum + (game.factory.made[part] ?? 0), 0),
+  };
+}
+
+export interface HeldPart {
+  readonly part: PartId;
+  readonly name: string;
+  readonly tier: number;
+  readonly count: number;
+}
+
+/** Every Part the player holds at least one of, from the lowest tier up. */
+export function selectParts(game: GameState): HeldPart[] {
+  const held: HeldPart[] = [];
+  for (const part of PART_IDS) {
+    const count = game.parts[part] ?? 0;
+    if (count > 0) held.push({ part, name: PARTS[part].name, tier: PARTS[part].tier, count });
+  }
+  return held;
 }

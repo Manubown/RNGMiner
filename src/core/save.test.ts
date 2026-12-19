@@ -1,6 +1,7 @@
 import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { describe, expect, it } from "vitest";
 import {
+  advance,
   applyCommand,
   deserialise,
   newGame,
@@ -32,6 +33,13 @@ const SAVES_FROM_EVERY_VERSION = [
     digs: 60,
     held: { copperOre: 24, tinOre: 32, ironOre: 17, amberFossil: 2 },
     mission: 4,
+  },
+  {
+    version: 3,
+    text: "N4IgbgpgTgzglgewHYgFwGYA0IDGALCHAazRAEMAzAdggBYBWAEwA4RsBzMgWwjVCjJJGCLmgBMzdAEYAnGKq0ADGOwAXODz4goELmThDoaeooC+2LgYPstjOOxhoZWEABsyMVQDEDjUjgQAB0DoAHkdEHMQAlc/VFB1JHDeDAA2bADgsIjUemZsOChkZPFabG4AI2gvBBh4V2MozwQoAE8tAK5A1whVCDj6DgQyVwBlVTIoVTRFbABXJFcEYn60AG0QCjIcVRb2gF0mnAgkFNADADU4CAB3Ui2dvcjsB922rT18AwhHVDX+QhwEL+IIhKAAdUKvGwgSK7B0dVKijM+wsZEYZ1MUUCk1Uv2AWNMQA===",
+    digs: 93,
+    held: { copperOre: 58, tinOre: 36, ironOre: 24, amberFossil: 5 },
+    mission: 6,
   },
 ];
 
@@ -95,7 +103,8 @@ function load(text: string): GameState {
 
 describe("save", () => {
   it("survives serialise and deserialise unchanged", () => {
-    for (const game of [newGame(11), dig(newGame(11), 1), dig(newGame(12), 250)]) {
+    const games = [newGame(11), dig(newGame(11), 1), dig(newGame(12), 250), advance(dig(newGame(12), 250), 1234)];
+    for (const game of games) {
       const text = serialise(game);
 
       expect(typeof text).toBe("string");

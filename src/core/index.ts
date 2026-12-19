@@ -2,14 +2,29 @@
 export { applyCommand, type Command } from "./commands";
 export { CONTENT, type Content } from "./content";
 export type { FindId } from "./content/finds";
+export type { PartId } from "./content/parts";
 export type { TierId } from "./content/rarityTiers";
+export type { TrackId } from "./content/tracks";
+export type { MachineStatus } from "./factory";
 export type { TierOdds } from "./findRoll";
 export { newGame, type GameState } from "./game";
 export { deserialise, serialise, type LoadedSave } from "./save";
+export { advance } from "./time";
 export { selectHeld, selectLastDig, selectOdds, type HeldFind, type LastDig } from "./selectors";
 export {
   selectActiveMission,
   selectUnlockedSystems,
   type ActiveMission,
   type UnlockedSystem,
+} from "./selectors";
+export {
+  selectFactory,
+  selectParts,
+  selectScenes,
+  type Factory,
+  type FactoryMachine,
+  type FactoryRecipe,
+  type HeldPart,
+  type RecipeInput,
+  type TrackScene,
 } from "./selectors";

@@ -6,4 +6,6 @@ export interface SystemDefinition {
  * Every system a Story Mission can unlock, by id. A system is absent from the
  * selectors until the Mission that unlocks it is complete.
  */
-export const SYSTEMS: Readonly<Record<string, SystemDefinition>> = {};
+export const SYSTEMS: Readonly<Record<string, SystemDefinition>> = {
+  factory: { name: "Factory" },
+};
