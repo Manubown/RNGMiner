@@ -1,12 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { applyCommand, newGame, selectHeld, selectLastDig, selectOdds, type FindId, type LastDig } from ".";
+import {
+  applyCommand,
+  CONTENT,
+  newGame,
+  selectHeld,
+  selectLastDig,
+  selectOdds,
+  type Content,
+  type FindId,
+  type LastDig,
+} from ".";
+
+/** The game's content without Story Missions, so that only Digs add to what the player holds. */
+const content: Content = { ...CONTENT, storyChain: [] };
 
 /** The Dig record of each of the next `digs` Digs, and the game after them. */
 function digMany(digs: number, seed: number) {
   let game = newGame(seed);
   const lastDigs: LastDig[] = [];
   for (let i = 0; i < digs; i++) {
-    game = applyCommand(game, { type: "dig" });
+    game = applyCommand(game, { type: "dig" }, content);
     lastDigs.push(selectLastDig(game)!);
   }
   return { game, lastDigs };

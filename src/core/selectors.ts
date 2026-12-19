@@ -1,8 +1,13 @@
-import { FIND_TABLE } from "./content/findTable";
+import { CONTENT, type Content } from "./content";
 import { FIND_IDS, FINDS, type FindId } from "./content/finds";
 import { RARITY_TIERS, type FindKind, type TierId } from "./content/rarityTiers";
+import type { Requirement } from "./content/requirements";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
+import { canGoDeeper, currentLayer } from "./layers";
+import { miningLevel, type MiningLevel } from "./miningLevel";
+import { goalProgress, goalText, rewardText } from "./missions";
+import { requirementMet } from "./requirements";
 
 /** A rarity tier as the player sees it: its odds, its ceiling and how close it is. */
 export interface TierLuck extends TierOdds {
@@ -10,9 +15,12 @@ export interface TierLuck extends TierOdds {
   readonly digsSince: number;
 }
 
-/** Every rarity tier the next Dig can yield, from the most common to the rarest. */
-export function selectOdds(game: GameState): TierLuck[] {
-  return tierOdds(FIND_TABLE).map((odds) => ({ ...odds, digsSince: game.protection.digsSince[odds.tier] }));
+/** Every rarity tier the next Dig can yield in the miner's layer, from the most common to the rarest. */
+export function selectOdds(game: GameState, content: Content = CONTENT): TierLuck[] {
+  return tierOdds(currentLayer(game, content).table).map((odds) => ({
+    ...odds,
+    digsSince: game.protection.digsSince[odds.tier],
+  }));
 }
 
 interface FindDescription {
@@ -53,4 +61,79 @@ export function selectLastDig(game: GameState): LastDig | null {
   const find = game.mining.lastFind;
   if (find === null) return null;
   return { number: game.mining.digs, ...describeFind(find) };
+}
+
+/** The Mining level and the progress towards the next one. */
+export function selectMiningLevel(game: GameState): MiningLevel {
+  return miningLevel(game.mining.experience);
+}
+
+export type RequirementStatus = Requirement & { readonly met: boolean };
+
+/** A depth layer as the player sees it: a layer not yet reached shows its requirements, never its Finds. */
+export interface Layer {
+  /** 0 for the first layer, growing downwards. */
+  readonly depth: number;
+  readonly name: string;
+  /** Whether the miner has reached this layer, and so can Dig in it. */
+  readonly reached: boolean;
+  /** Whether the miner is in this layer now. */
+  readonly current: boolean;
+  /** Whether going deeper reaches this layer now. */
+  readonly ready: boolean;
+  /** What going deeper into this layer needs, and whether each is met. */
+  readonly requirements: readonly RequirementStatus[];
+}
+
+/** Every depth layer, from the first one down. */
+export function selectLayers(game: GameState, content: Content = CONTENT): Layer[] {
+  const ready = canGoDeeper(game, content);
+  return content.layers.map(({ name, requirements }, depth) => ({
+    depth,
+    name,
+    reached: depth <= game.mining.deepest,
+    current: depth === game.mining.depth,
+    ready: ready && depth === game.mining.deepest + 1,
+    requirements: requirements.map((requirement) => ({ ...requirement, met: requirementMet(game, requirement) })),
+  }));
+}
+
+export interface ActiveMission {
+  /** Which Story Mission of the chain this is, counting from 1. */
+  readonly number: number;
+  /** What the goal asks for, in one short line. */
+  readonly goal: string;
+  /** How far the player has come towards `target`. */
+  readonly progress: number;
+  readonly target: number;
+  /** What completing it pays, in one short line; "" if it pays nothing the player can see yet. */
+  readonly reward: string;
+}
+
+/** The one active Story Mission, or null once the chain is complete. */
+export function selectActiveMission(game: GameState, content: Content = CONTENT): ActiveMission | null {
+  const mission = content.storyChain[game.story.completed];
+  if (!mission) return null;
+  return {
+    number: game.story.completed + 1,
+    goal: goalText(mission.goal),
+    progress: goalProgress(game, mission.goal, game.story.goalStart),
+    target: mission.goal.count,
+    reward: rewardText(mission.reward),
+  };
+}
+
+export interface UnlockedSystem {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Every system a completed Story Mission has unlocked. A system not listed here
+ * is locked, and every selector leaves it out.
+ */
+export function selectUnlockedSystems(game: GameState, content: Content = CONTENT): UnlockedSystem[] {
+  return Object.entries(content.systems)
+    .filter(([id]) => game.story.unlocked.includes(id))
+    .map(([id, { name }]) => ({ id, name }));
 }

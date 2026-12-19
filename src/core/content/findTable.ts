@@ -21,7 +21,6 @@ export const FIND_TABLE: FindTable = {
     "clayTablet",
     "jadeBeetle",
     "starIdol",
-    "sunMask",
-    "crystalSkull",
+    "moonMask",
   ],
 };
