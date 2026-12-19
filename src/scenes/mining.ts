@@ -1,4 +1,4 @@
-import { selectLastDig, type GameState, type LastDig, type TierId } from "../core";
+import { selectLastDig, selectOdds, type GameState, type LastDig, type TierId } from "../core";
 import { TIER_COLORS } from "./palette";
 import type { Scene } from "./scene";
 
@@ -36,6 +36,29 @@ const FIND_FADE_END_MS = 2400;
 const REPLACED_FADE_MS = 160;
 const DEBRIS_MS = 500;
 
+// A Relic is revealed instead of flying out: the cave darkens, and the Relic
+// rises to the middle with its tier and name. In milliseconds after impact.
+const REVEAL_X = 120;
+const REVEAL_Y = 60;
+const REVEAL_FLASH_MS = 180;
+const REVEAL_DARKEN_MS = 250;
+const REVEAL_RISE_MS = 450;
+const REVEAL_FADE_MS = 450;
+const REVEAL_RING_MS = 700;
+
+interface RevealStyle {
+  readonly ms: number;
+  readonly size: number;
+  readonly rays: number;
+  readonly flash: number;
+}
+
+/** The rarer the tier, the grander its reveal. */
+const RARE_REVEAL: RevealStyle = { ms: 2400, size: 11, rays: 8, flash: 0.45 };
+const REVEAL_STYLES: Partial<Record<TierId, RevealStyle>> = {
+  epic: { ms: 3200, size: 14, rays: 14, flash: 0.85 },
+};
+
 const ROCK_COLOR = "#5d4b3c";
 const OUTLINE_COLOR = "#1a120c";
 
@@ -55,6 +78,11 @@ interface ShownFind {
   readonly dig: LastDig;
   /** When the Find left the rock. */
   readonly start: number;
+}
+
+interface Reveal extends ShownFind {
+  /** The name of the Relic's tier. */
+  readonly tierName: string;
 }
 
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
@@ -344,11 +372,134 @@ function drawFind(ctx: CanvasRenderingContext2D, shown: ShownFind, now: number, 
   ctx.globalAlpha = 1;
 }
 
-/** The Mining Scene: the miner Digs at the rock face and each Find flies out of it. */
+function drawSparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 2);
+  ctx.lineTo(x + r * 0.5, y - r * 0.5);
+  ctx.lineTo(x + r * 2, y);
+  ctx.lineTo(x + r * 0.5, y + r * 0.5);
+  ctx.lineTo(x, y + r * 2);
+  ctx.lineTo(x - r * 0.5, y + r * 0.5);
+  ctx.lineTo(x - r * 2, y);
+  ctx.lineTo(x - r * 0.5, y - r * 0.5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** Draws a Relic's reveal over the whole Scene; false once it is over. */
+function drawReveal(
+  ctx: CanvasRenderingContext2D,
+  { dig, start, tierName }: Reveal,
+  now: number,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+): boolean {
+  const style = REVEAL_STYLES[dig.tier] ?? RARE_REVEAL;
+  const since = now - start;
+  if (since >= style.ms) return false;
+  if (since < 0) return true;
+  const color = TIER_COLORS[dig.tier];
+  const fadeOut = Math.min((style.ms - since) / REVEAL_FADE_MS, 1);
+  const rise = easeOut(Math.min(since / REVEAL_RISE_MS, 1));
+
+  ctx.fillStyle = `rgba(8, 5, 3, ${0.62 * Math.min(since / REVEAL_DARKEN_MS, 1) * fadeOut})`;
+  ctx.fillRect(left, top, right - left, bottom - top);
+  if (since < REVEAL_FLASH_MS) {
+    ctx.fillStyle = `rgba(255, 246, 220, ${style.flash * (1 - since / REVEAL_FLASH_MS)})`;
+    ctx.fillRect(left, top, right - left, bottom - top);
+  }
+
+  const x = lerp(IMPACT_X, REVEAL_X, rise);
+  const y = lerp(IMPACT_Y, REVEAL_Y, rise) - Math.sin(rise * Math.PI) * 14 + Math.sin(since / 320) * 1.5 * rise;
+  const pop = 1 + 0.18 * Math.sin(Math.min(since / REVEAL_RISE_MS, 1) * Math.PI);
+  const size = lerp(3, style.size, rise) * pop;
+
+  // Rays turning slowly behind the Relic, and a glow.
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(since / 1600);
+  ctx.globalAlpha = 0.3 * fadeOut;
+  ctx.fillStyle = color;
+  const reach = size * 5;
+  for (let ray = 0; ray < style.rays; ray++) {
+    const angle = (ray / style.rays) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(angle - 0.12) * reach, Math.sin(angle - 0.12) * reach);
+    ctx.lineTo(Math.cos(angle + 0.12) * reach, Math.sin(angle + 0.12) * reach);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, size * 3);
+  glow.addColorStop(0, color);
+  glow.addColorStop(1, `${color}00`);
+  ctx.globalAlpha = 0.55 * fadeOut;
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - size * 3, y - size * 3, size * 6, size * 6);
+
+  // A ring bursts out as the Relic arrives.
+  const sinceArrival = since - REVEAL_RISE_MS * 0.6;
+  if (sinceArrival > 0 && sinceArrival < REVEAL_RING_MS) {
+    ctx.globalAlpha = 1 - sinceArrival / REVEAL_RING_MS;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, size + sinceArrival * 0.08, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#fff3b0";
+  for (let i = 0; i < 10; i++) {
+    const angle = noise(dig.number * 3 + i) * Math.PI * 2;
+    const distance = size * (1.6 + noise(dig.number * 5 + i) * 2.2) * rise;
+    ctx.globalAlpha = Math.max(0, Math.sin(since / 140 + i * 1.7)) * fadeOut;
+    drawSparkle(ctx, x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, 1.4);
+  }
+
+  ctx.globalAlpha = fadeOut;
+  traceFindShape(ctx, dig.tier, x, y, size);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Its tier and its name: two short lines under it.
+  if (since > REVEAL_RISE_MS) {
+    ctx.globalAlpha = Math.min((since - REVEAL_RISE_MS) / 200, 1) * fadeOut;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = OUTLINE_COLOR;
+    const textY = REVEAL_Y + style.size + 8;
+    const label = `${tierName} Relic`.toUpperCase();
+    ctx.font = "bold 7px system-ui, sans-serif";
+    ctx.lineWidth = 2;
+    ctx.strokeText(label, REVEAL_X, textY);
+    ctx.fillStyle = color;
+    ctx.fillText(label, REVEAL_X, textY);
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.lineWidth = 3;
+    ctx.strokeText(dig.name, REVEAL_X, textY + 9);
+    ctx.fillStyle = "#fff6e0";
+    ctx.fillText(dig.name, REVEAL_X, textY + 9);
+  }
+  ctx.globalAlpha = 1;
+  return true;
+}
+
+/**
+ * The Mining Scene: the miner Digs at the rock face and each Find flies out of
+ * it; a Relic gets a reveal of its own.
+ */
 export function createMiningScene(): Scene {
   let seenDig: number | null = null;
   let lastDigAt = Number.NEGATIVE_INFINITY;
   const shownFinds: ShownFind[] = [];
+  let reveal: Reveal | null = null;
 
   return {
     draw(ctx: CanvasRenderingContext2D, game: GameState, width: number, height: number, now: number) {
@@ -359,7 +510,13 @@ export function createMiningScene(): Scene {
       if (lastDig && digNumber !== seenDig) {
         seenDig = digNumber;
         lastDigAt = now;
-        shownFinds.push({ dig: lastDig, start: now + IMPACT_MS });
+        if (lastDig.kind === "relic") {
+          const tierName = selectOdds(game).find(({ tier }) => tier === lastDig.tier)?.name ?? "";
+          reveal = { dig: lastDig, start: now + IMPACT_MS, tierName };
+          shownFinds.length = 0;
+        } else {
+          shownFinds.push({ dig: lastDig, start: now + IMPACT_MS });
+        }
       }
       while (shownFinds.length > 0 && now - shownFinds[0]!.start > FIND_FADE_END_MS) shownFinds.shift();
 
@@ -388,6 +545,7 @@ export function createMiningScene(): Scene {
       shownFinds.forEach((shown, index) => {
         drawFind(ctx, shown, now, shownFinds[index + 1]?.start ?? null);
       });
+      if (reveal && !drawReveal(ctx, reveal, now, left, top, right, bottom)) reveal = null;
 
       ctx.restore();
     },

@@ -93,6 +93,73 @@ body {
   flex: none;
 }
 
+/* Rarity tiers side by side: odds, then how close the ceiling is. */
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 5px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.tiers li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 5px 5px;
+  border-top: 3px solid;
+  border-radius: 6px;
+  background: #2b2119;
+  font-size: 0.75rem;
+}
+
+.tier-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tiers b {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tiers small {
+  color: #a8957f;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ceiling-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: #3e3026;
+  overflow: hidden;
+}
+
+.ceiling-bar span {
+  display: block;
+  height: 100%;
+}
+
+.tiers .due {
+  box-shadow: inset 0 0 0 1px #f3d27a;
+}
+
+.tiers .due small {
+  color: #f3d27a;
+  font-weight: 600;
+}
+
+/* A Relic is a named object, not a stack. */
+.chips .relic {
+  padding: 1px 7px;
+  border: 1px solid;
+  border-radius: 10px;
+}
+
 .dig {
   margin-top: 4px;
   padding: 14px;
@@ -135,8 +202,16 @@ body {
   }
 
   .held {
-    flex: 1;
+    flex: 0 1 auto;
     max-height: none;
     align-content: flex-start;
+  }
+
+  .dig {
+    margin-top: auto;
+  }
+
+  .tiers {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
