@@ -1,9 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Scene } from "../scenes/scene";
 import { useGameStore } from "./store";
 
-/** Hosts a Scene on a canvas that fills its box, redrawn every animation frame. */
-export function SceneCanvas({ scene }: { scene: Scene }) {
+/**
+ * Hosts a Scene on a canvas that fills its box, redrawn every animation frame.
+ * `children` are laid over the Scene.
+ */
+export function SceneCanvas({ scene, children }: { scene: Scene; children?: ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -31,6 +34,7 @@ export function SceneCanvas({ scene }: { scene: Scene }) {
   return (
     <div className="scene">
       <canvas ref={canvasRef} />
+      {children}
     </div>
   );
 }
