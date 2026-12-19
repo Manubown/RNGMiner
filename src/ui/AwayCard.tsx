@@ -15,7 +15,8 @@ function duration(ms: number): string {
 
 /**
  * Over the Scene on return: how long the game was closed and what it gained
- * meanwhile, every Relic by name. One tap anywhere on it dismisses it.
+ * meanwhile, the rarest first so every Relic shows by name. One tap anywhere
+ * on it dismisses it.
  */
 export function AwayCard() {
   const away = useGameStore((store) => store.away);
@@ -30,7 +31,7 @@ export function AwayCard() {
         {miningLevels > 0 && <> · Mining level +{miningLevels}</>}
       </span>
       <span className="away-gains">
-        {finds.map(({ find, name, tier, kind, gained, count: held, cap }) =>
+        {finds.toReversed().map(({ find, name, tier, kind, gained, count: held, cap }) =>
           kind === "relic" ? (
             <span key={find} className="relic" style={{ borderColor: TIER_COLORS[tier] }}>
               {name}

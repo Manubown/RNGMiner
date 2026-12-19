@@ -39,11 +39,11 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
     ...game,
     collectionLog: { discovered: Object.fromEntries(Object.keys(game.held as SavedGame).map((find) => [find, null])) },
   }),
-  // 6 → 7: Automations. An older game has built none, so auto-dig has done
-  // no work on a Dig.
+  // 6 → 7: Automations and storage caps. An older game has built none, so
+  // auto-dig has done no work on a Dig, and every Find it dug was kept.
   (game) => ({
     ...game,
-    mining: { ...(game.mining as SavedGame), autoDigProgress: 0 },
+    mining: { ...(game.mining as SavedGame), autoDigProgress: 0, lastFindKept: true },
     automations: { built: [] },
   }),
 ];

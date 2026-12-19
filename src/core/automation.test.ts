@@ -267,15 +267,22 @@ describe("storage caps", () => {
     const uncapped = autoDigUnlockedBy(3);
     let inCappedGame = withAutoDigBuilt(capped, 5);
     let inUncappedGame = withAutoDigBuilt(uncapped, 5);
+    let leftInTheRock = 0;
 
     for (let dig = 0; dig < 1000; dig++) {
+      const heldBefore = heldCounts(inCappedGame, capped);
       inCappedGame = advance(inCappedGame, 1000, capped);
       inUncappedGame = advance(inUncappedGame, 1000, uncapped);
-      expect(selectLastDig(inCappedGame)).toEqual(selectLastDig(inUncappedGame));
+      const lastDig = selectLastDig(inCappedGame)!;
+      const kept = (heldBefore[lastDig.find] ?? 0) < SMALL_CAPS[lastDig.tier];
+      if (!kept) leftInTheRock++;
+      expect(lastDig).toEqual({ ...selectLastDig(inUncappedGame), kept });
+      expect(selectLastDig(inUncappedGame)?.kept).toBe(true);
       expect(selectOdds(inCappedGame, capped)).toEqual(selectOdds(inUncappedGame, uncapped));
       expect(selectMiningLevel(inCappedGame)).toEqual(selectMiningLevel(inUncappedGame));
     }
 
+    expect(leftInTheRock).toBeGreaterThan(500);
     const relicsFound = selectHeld(inUncappedGame, uncapped).filter((held) => held.kind === "relic");
     expect(relicsFound.some((relic) => relic.count > SMALL_CAPS[relic.tier])).toBe(true);
     for (const relic of relicsFound) expect(heldCounts(inCappedGame, capped)[relic.find]).toBe(SMALL_CAPS[relic.tier]);
@@ -289,6 +296,7 @@ describe("storage caps", () => {
     let copperByHand = 0;
     while (copperByHand < 5) {
       game = applyCommand(game, { type: "dig" }, content);
+      expect(selectLastDig(game)?.kept).toBe(true);
       if (selectLastDig(game)!.find === "copperOre") copperByHand++;
     }
     expect(heldCounts(game, content).copperOre).toBe(45);

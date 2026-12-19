@@ -74,6 +74,8 @@ export interface LastDig extends FindDescription {
   readonly number: number;
   /** Whether this Dig discovered its Find: the player had never got one before. */
   readonly firstDiscovery: boolean;
+  /** Whether its Find was kept; an automated Dig leaves it in the rock while its stack is at its storage cap. */
+  readonly kept: boolean;
 }
 
 /** The latest Dig and its Find, or null before the first Dig. */
@@ -81,7 +83,12 @@ export function selectLastDig(game: GameState): LastDig | null {
   const find = game.mining.lastFind;
   if (find === null) return null;
   const number = game.mining.digs;
-  return { number, ...describeFind(find), firstDiscovery: game.collectionLog.discovered[find] === number };
+  return {
+    number,
+    ...describeFind(find),
+    firstDiscovery: game.collectionLog.discovered[find] === number,
+    kept: game.mining.lastFindKept,
+  };
 }
 
 /**

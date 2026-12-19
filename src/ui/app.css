@@ -725,7 +725,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  max-height: 6.4em;
+  max-height: 8.6em;
   overflow: hidden;
   font-size: 0.85rem;
 }

@@ -479,19 +479,21 @@ function drawFind(ctx: CanvasRenderingContext2D, shown: ShownFind, now: number, 
   const x = lerp(IMPACT_X, FIND_X, easeOut(flight));
   const y = lerp(IMPACT_Y, FIND_Y, flight) - Math.sin(flight * Math.PI) * 18 - rise;
   const r = 3 + 4 * easeOut(flight);
-  const { tier, name, firstDiscovery } = shown.dig;
+  const { tier, name, firstDiscovery, kept } = shown.dig;
   ctx.globalAlpha = alpha;
   drawFindPicture(ctx, tier, x, y, r, 1);
 
   if (flight === 1) {
+    // A Find auto-dig left in the rock, its stack being at its storage cap, adds nothing.
+    const label = kept ? `+1 ${name}` : `${name} full`;
     ctx.font = "bold 8px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.lineJoin = "round";
     ctx.lineWidth = 2.5;
-    ctx.strokeText(`+1 ${name}`, x, y + 10);
-    ctx.fillStyle = TIER_COLORS[tier];
-    ctx.fillText(`+1 ${name}`, x, y + 10);
+    ctx.strokeText(label, x, y + 10);
+    ctx.fillStyle = kept ? TIER_COLORS[tier] : "#e8904c";
+    ctx.fillText(label, x, y + 10);
   }
   if (firstDiscovery) drawDiscoveryMark(ctx, x, y, r, sinceImpact - FIND_FLIGHT_MS);
   ctx.globalAlpha = 1;

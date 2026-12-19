@@ -22,10 +22,12 @@ export interface MiningState {
   readonly deepest: number;
   /** Milliseconds auto-dig has worked on its next Dig. */
   readonly autoDigProgress: number;
+  /** Whether the Find of the latest Dig was kept, rather than left in the rock at its storage cap. */
+  readonly lastFindKept: boolean;
 }
 
 export function newMiningState(): MiningState {
-  return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0, autoDigProgress: 0 };
+  return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0, autoDigProgress: 0, lastFindKept: true };
 }
 
 /**
@@ -59,6 +61,7 @@ function makeDig(game: GameState, content: Content, automated: boolean): GameSta
       ...game.mining,
       digs,
       lastFind: find,
+      lastFindKept: kept,
       experience: game.mining.experience + MINING_EXPERIENCE.perDig,
     },
     held: kept ? { ...game.held, [find]: count + 1 } : game.held,
