@@ -35,12 +35,18 @@ export function FactoryPanel() {
       </ul>
       <h2>Ore</h2>
       <ul className="chips">
-        {[...ore.values()].map(({ find, name, tier }) => (
-          <li key={find}>
-            <span className="swatch" style={{ background: TIER_COLORS[tier] }} />
-            {name} <b>{held.find((each) => each.find === find)?.count ?? 0}</b>
-          </li>
-        ))}
+        {[...ore.values()].map(({ find, name, tier }) => {
+          const stack = held.find((each) => each.find === find);
+          const count = stack?.count ?? 0;
+          const cap = stack?.cap ?? null;
+          return (
+            <li key={find} className={cap !== null && count >= cap ? "full" : undefined}>
+              <span className="swatch" style={{ background: TIER_COLORS[tier] }} />
+              {name} <b>{count}</b>
+              {cap !== null && <small>/{cap}</small>}
+            </li>
+          );
+        })}
       </ul>
       <h2>Parts</h2>
       <ul className="chips held">

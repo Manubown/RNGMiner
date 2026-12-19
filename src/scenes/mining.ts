@@ -1,4 +1,12 @@
-import { selectLastDig, selectLayers, selectOdds, type GameState, type LastDig, type TierId } from "../core";
+import {
+  selectAutomations,
+  selectLastDig,
+  selectLayers,
+  selectOdds,
+  type GameState,
+  type LastDig,
+  type TierId,
+} from "../core";
 import { drawDepthGauge } from "./depthGauge";
 import { layerLook, type LayerLook } from "./layerLooks";
 import { TIER_COLORS } from "./palette";
@@ -197,6 +205,78 @@ function drawLight(ctx: CanvasRenderingContext2D, x: number, y: number, radius: 
   glow.addColorStop(1, "rgba(255, 214, 140, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(x - radius * 1.1, y - radius * 1.1, radius * 2.2, radius * 2.2);
+}
+
+// Auto-dig: a cart under the timber frame with a turning gear and a lamp that
+// glows while it works. The miner's swings without a tap are its Digs.
+const CART_LEFT = 42;
+const CART_RIGHT = 72;
+const CART_TOP = FLOOR_Y - 15;
+const GEAR_TURN_MS = 2400;
+
+function drawAutoDig(ctx: CanvasRenderingContext2D, now: number) {
+  // Rails.
+  ctx.fillStyle = "#4a3b2e";
+  ctx.fillRect(CART_LEFT - 8, FLOOR_Y - 2, CART_RIGHT - CART_LEFT + 16, 2);
+
+  // A gear on a post behind the cart.
+  const gearX = (CART_LEFT + CART_RIGHT) / 2;
+  const gearY = CART_TOP - 9;
+  ctx.fillStyle = "#3c434b";
+  ctx.fillRect(gearX - 1, gearY, 2, 9);
+  ctx.save();
+  ctx.translate(gearX, gearY);
+  ctx.rotate(((now % GEAR_TURN_MS) / GEAR_TURN_MS) * Math.PI * 2);
+  ctx.fillStyle = "#8b96a2";
+  for (let tooth = 0; tooth < 8; tooth++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-1.2, -7.5, 2.4, 3);
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#3c434b";
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // The cart, heaped with Ore.
+  ctx.fillStyle = TIER_COLORS.common;
+  for (const [x, y, r] of [
+    [CART_LEFT + 7, CART_TOP, 3.5],
+    [CART_LEFT + 14, CART_TOP - 2, 4],
+    [CART_LEFT + 22, CART_TOP, 3.5],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#5d6772";
+  ctx.beginPath();
+  ctx.moveTo(CART_LEFT, CART_TOP);
+  ctx.lineTo(CART_RIGHT, CART_TOP);
+  ctx.lineTo(CART_RIGHT - 3, FLOOR_Y - 5);
+  ctx.lineTo(CART_LEFT + 3, FLOOR_Y - 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE_COLOR;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = "#3c434b";
+  for (const x of [CART_LEFT + 7, CART_RIGHT - 7]) {
+    ctx.beginPath();
+    ctx.arc(x, FLOOR_Y - 4, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // The lamp, pulsing.
+  ctx.globalAlpha = 0.6 + Math.sin(now / 260) * 0.4;
+  ctx.fillStyle = "#6cc46f";
+  ctx.beginPath();
+  ctx.arc(CART_RIGHT - 4, CART_TOP + 4, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 function drawRock(ctx: CanvasRenderingContext2D, look: LayerLook, right: number, shake: number) {
@@ -587,6 +667,9 @@ export function createMiningScene(): Scene {
       drawLight(ctx, 58, 76, 46, now);
       drawRock(ctx, look, right, shake);
       drawLight(ctx, 112, FLOOR_Y - 45, 70, now + 500);
+      if (selectAutomations(game).some((automation) => automation.track === "mining" && automation.built)) {
+        drawAutoDig(ctx, now);
+      }
       const swinging = sinceDig < RECOVER_MS;
       drawMiner(ctx, pickaxeAngle(sinceDig), swinging ? 0 : Math.sin(now / 600) * 0.6);
       drawDebris(ctx, digNumber, sinceImpact);

@@ -10,7 +10,7 @@ export function SavePanel({ onClose }: { onClose: () => void }) {
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const exportSave = async () => {
-    const save = serialise(useGameStore.getState().game);
+    const save = serialise(useGameStore.getState().game, Date.now());
     setText(save);
     try {
       await navigator.clipboard.writeText(save);

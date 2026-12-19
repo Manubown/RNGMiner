@@ -1,4 +1,5 @@
 import { selectLayers, selectMiningLevel, type RequirementStatus } from "../core";
+import { Automations } from "./Automations";
 import { HeldFinds } from "./HeldFinds";
 import { useGame, useGameStore } from "./store";
 import { TierList } from "./TierList";
@@ -10,7 +11,7 @@ function requirementText(requirement: RequirementStatus): string {
   }
 }
 
-/** Beside the Mining Scene: the Mining level, the layers, each rarity tier, the Ore and Relics held, and Dig. */
+/** Beside the Mining Scene: the Mining level, auto-dig, the layers, each rarity tier, the Ore and Relics held, and Dig. */
 export function MiningPanel() {
   const { level, experience, nextLevelAt } = useGame(selectMiningLevel);
   const layers = useGame(selectLayers);
@@ -36,6 +37,7 @@ export function MiningPanel() {
           {experience}/{nextLevelAt}
         </span>
       </div>
+      <Automations track="mining" />
       <h2>Layers</h2>
       <ol className="layers">
         {layers.map((layer) =>

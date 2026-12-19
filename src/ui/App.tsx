@@ -3,6 +3,7 @@ import { selectScenes, type TrackId } from "../core";
 import { createFactoryScene } from "../scenes/factory";
 import { createMiningScene } from "../scenes/mining";
 import type { Scene } from "../scenes/scene";
+import { AwayCard } from "./AwayCard";
 import { FactoryPanel } from "./FactoryPanel";
 import { MiningPanel } from "./MiningPanel";
 import { MissionCard } from "./MissionCard";
@@ -32,6 +33,7 @@ export function App() {
       <SceneCanvas scene={scenes[inView]}>
         <MissionCard />
         <SceneSwitch />
+        <AwayCard />
       </SceneCanvas>
       <Panel />
       {saveOpen ? (

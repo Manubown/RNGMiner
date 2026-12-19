@@ -141,6 +141,24 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* A storage cap, after the amount it limits. */
+.chips small {
+  margin-left: -4px;
+  color: #8a7a68;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips .relic small {
+  margin-left: 0;
+}
+
+/* A stack at its storage cap: auto-dig adds no more to it. */
+.chips .full b,
+.chips .full small {
+  color: #e8904c;
+}
+
 .held {
   max-height: 4.5em;
   overflow-y: auto;
@@ -318,6 +336,166 @@ body {
 .layers button:focus-visible {
   outline: 3px solid #fff3b0;
   outline-offset: 2px;
+}
+
+/* An Automation: one tap builds it once its Parts are held; then a lamp shows it at work. */
+.automations {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.automations button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid #e9c23f;
+  border-radius: 10px;
+  background: #e9c23f;
+  color: #2a1d0e;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.automations button:disabled {
+  border-style: dashed;
+  border-color: #6a5640;
+  background: transparent;
+  color: #a8957f;
+  cursor: default;
+}
+
+.automations button:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 2px;
+}
+
+.automations small {
+  display: flex;
+  gap: 10px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.automations small > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.automation-built {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: #a8957f;
+}
+
+.automation-built b {
+  color: #f1e6d6;
+}
+
+.automation-lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6cc46f;
+  box-shadow: 0 0 6px #6cc46f;
+  animation: lamp 1.6s ease-in-out infinite;
+}
+
+@keyframes lamp {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* What was gained while the game was closed, over the middle of the Scene until tapped. */
+.away {
+  position: absolute;
+  top: 40%;
+  left: 10px;
+  right: 10px;
+  max-width: 340px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 11px;
+  border: 2px solid #e9c23f;
+  border-radius: 12px;
+  background: rgba(23, 18, 14, 0.94);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transform: translateY(-50%);
+  animation: away-in 320ms ease-out;
+}
+
+.away:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 2px;
+}
+
+.away-line {
+  font-weight: 600;
+}
+
+.away-line b {
+  color: #e9c23f;
+  font-variant-numeric: tabular-nums;
+}
+
+.away-gains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  max-height: 6.4em;
+  overflow: hidden;
+  font-size: 0.85rem;
+}
+
+.away-gains > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.away-gains b {
+  font-variant-numeric: tabular-nums;
+}
+
+.away-gains .relic {
+  padding: 1px 7px;
+  border: 1px solid;
+  border-radius: 10px;
+}
+
+.away-gains small {
+  color: #e8904c;
+}
+
+@keyframes away-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-50% + 10px));
+  }
 }
 
 /* Each Track's Scene, one tap away, over the bottom right of the Scene. */
