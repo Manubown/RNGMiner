@@ -1,3 +1,4 @@
+import { AUTOMATIONS } from "./content/automations";
 import { FIND_IDS, FINDS } from "./content/finds";
 import type { Goal, Reward } from "./content/missions";
 import { PARTS } from "./content/parts";
@@ -28,6 +29,11 @@ const GOAL_KINDS: { readonly [K in Goal["kind"]]: GoalKind<Extract<Goal, { kind:
     measure: (game, goal) => game.factory.made[goal.part] ?? 0,
     countsFromStart: true,
     text: (goal) => `Make ${goal.count} ${PARTS[goal.part].name}`,
+  },
+  build: {
+    measure: (game, goal) => (game.automations.built.includes(goal.automation) ? 1 : 0),
+    countsFromStart: false,
+    text: (goal) => `Build ${AUTOMATIONS[goal.automation].name}`,
   },
 };
 

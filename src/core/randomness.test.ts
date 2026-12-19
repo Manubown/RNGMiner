@@ -21,6 +21,7 @@ const OTHER_COMMANDS: {
     { type: "showScene", track: "mining" },
   ],
   assignRecipe: [{ type: "assignRecipe", machine: 0, recipe: "copperWire" }],
+  buildAutomation: [{ type: "buildAutomation", automation: "autoDig" }],
 };
 
 /** Digs `digs` times, applying `between` after every Dig: the game after, and the Find of each Dig. */

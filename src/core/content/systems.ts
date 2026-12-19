@@ -8,4 +8,5 @@ export interface SystemDefinition {
  */
 export const SYSTEMS: Readonly<Record<string, SystemDefinition>> = {
   factory: { name: "Factory" },
+  autoDig: { name: "Auto-dig" },
 };

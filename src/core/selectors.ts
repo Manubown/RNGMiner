@@ -1,4 +1,6 @@
+import { automationUnlocked, canBuild, costOf, runningAutomationUnlocked } from "./automation";
 import { CONTENT, type Content } from "./content";
+import type { AutomationId } from "./content/automations";
 import { FIND_IDS, FINDS, type FindId } from "./content/finds";
 import { PART_IDS, PARTS, type PartId } from "./content/parts";
 import { RARITY_TIERS, type FindKind, type TierId } from "./content/rarityTiers";
@@ -8,6 +10,7 @@ import { inputsOf, machineStatus, recipeOf, type MachineStatus } from "./factory
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
 import { canGoDeeper, currentLayer } from "./layers";
+import { storageCap } from "./mining";
 import { miningLevel, type MiningLevel } from "./miningLevel";
 import { goalProgress, goalText, rewardText } from "./missions";
 import { requirementMet } from "./requirements";
@@ -43,14 +46,17 @@ function describeFind(find: FindId): FindDescription {
 
 export interface HeldFind extends FindDescription {
   readonly count: number;
+  /** The most of it auto-dig piles up, or null until a Story Mission unlocks auto-dig. */
+  readonly cap: number | null;
 }
 
 /** Every Find the player holds at least one of, from the most common tier to the rarest. */
-export function selectHeld(game: GameState): HeldFind[] {
+export function selectHeld(game: GameState, content: Content = CONTENT): HeldFind[] {
+  const capped = runningAutomationUnlocked(game, "mining", content);
   const held: HeldFind[] = [];
   for (const find of FIND_IDS) {
     const count = game.held[find] ?? 0;
-    if (count > 0) held.push({ ...describeFind(find), count });
+    if (count > 0) held.push({ ...describeFind(find), count, cap: capped ? storageCap(find, content) : null });
   }
   return held;
 }
@@ -224,6 +230,52 @@ export interface HeldPart {
   readonly name: string;
   readonly tier: number;
   readonly count: number;
+}
+
+export interface AutomationCost {
+  readonly part: PartId;
+  readonly name: string;
+  /** How many of the Part building uses up. */
+  readonly count: number;
+  /** How many of the Part the player holds. */
+  readonly held: number;
+}
+
+export interface Automation {
+  readonly id: AutomationId;
+  readonly name: string;
+  /** The chore it takes over from the player, in a few words. */
+  readonly chore: string;
+  /** The Track whose chore it takes over, which then moves whichever Scene is in view. */
+  readonly track: TrackId;
+  /** The Parts building it uses up. */
+  readonly cost: readonly AutomationCost[];
+  readonly built: boolean;
+  /** Whether building it now would succeed. */
+  readonly buildable: boolean;
+}
+
+/** Every Automation a Story Mission has unlocked, built or not. */
+export function selectAutomations(game: GameState, content: Content = CONTENT): Automation[] {
+  return (Object.keys(content.automations) as AutomationId[])
+    .filter((id) => automationUnlocked(game, id, content))
+    .map((id) => {
+      const automation = content.automations[id];
+      return {
+        id,
+        name: automation.name,
+        chore: automation.chore,
+        track: automation.track,
+        cost: costOf(automation).map(([part, count]) => ({
+          part,
+          name: PARTS[part].name,
+          count,
+          held: game.parts[part] ?? 0,
+        })),
+        built: game.automations.built.includes(id),
+        buildable: canBuild(game, id, content),
+      };
+    });
 }
 
 /** Every Part the player holds at least one of, from the lowest tier up. */

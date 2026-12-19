@@ -1,4 +1,6 @@
+import { buildAutomation } from "./automation";
 import { CONTENT, type Content } from "./content";
+import type { AutomationId } from "./content/automations";
 import type { TrackId } from "./content/tracks";
 import { assignRecipe } from "./factory";
 import type { GameState } from "./game";
@@ -15,7 +17,9 @@ export type Command =
   /** Puts a Track's Scene in view. */
   | { readonly type: "showScene"; readonly track: TrackId }
   /** Gives a Factory machine slot, counted from 0, a recipe by its id. */
-  | { readonly type: "assignRecipe"; readonly machine: number; readonly recipe: string };
+  | { readonly type: "assignRecipe"; readonly machine: number; readonly recipe: string }
+  /** Builds an Automation once it is unlocked, using up the Parts it costs. */
+  | { readonly type: "buildAutomation"; readonly automation: AutomationId };
 
 /**
  * The game after the command and any Story Missions it completes; the given
@@ -37,5 +41,7 @@ function perform(game: GameState, command: Command, content: Content): GameState
       return showScene(game, command.track);
     case "assignRecipe":
       return assignRecipe(game, command.machine, command.recipe, content);
+    case "buildAutomation":
+      return buildAutomation(game, command.automation, content);
   }
 }

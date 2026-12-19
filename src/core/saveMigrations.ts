@@ -33,6 +33,13 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
     factory: { machines: [{ recipe: null, progress: 0 }], made: {} },
     parts: {},
   }),
+  // 5 → 6: Automations. An older game has built none, so auto-dig has done
+  // no work on a Dig.
+  (game) => ({
+    ...game,
+    mining: { ...(game.mining as SavedGame), autoDigProgress: 0 },
+    automations: { built: [] },
+  }),
 ];
 
 export const SAVE_VERSION = SAVE_MIGRATIONS.length + 1;

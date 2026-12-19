@@ -1,3 +1,4 @@
+import type { AutomationId } from "./automations";
 import type { FindId } from "./finds";
 import type { PartId } from "./parts";
 
@@ -12,7 +13,9 @@ export type Goal =
   /** Hold `count` of one Find at once. */
   | { readonly kind: "hold"; readonly find: FindId; readonly count: number }
   /** Make `count` of one Part in the Factory while the Mission is active. */
-  | { readonly kind: "make"; readonly part: PartId; readonly count: number };
+  | { readonly kind: "make"; readonly part: PartId; readonly count: number }
+  /** Have an Automation built; `count` is 1. */
+  | { readonly kind: "build"; readonly automation: AutomationId; readonly count: 1 };
 
 /** What completing a Mission pays. */
 export interface Reward {

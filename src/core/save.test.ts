@@ -18,11 +18,19 @@ import {
 } from ".";
 
 /**
- * A save written by every save version so far, what it held and which Story
- * Mission was active in it. Raising the save version adds one written by the
- * new version, so each later change has to keep all of them loading.
+ * A save written by every save version so far, what it held, which Story
+ * Mission was active in it and when it was saved, if it holds that. Raising
+ * the save version adds one written by the new version, so each later change
+ * has to keep all of them loading.
  */
-const SAVES_FROM_EVERY_VERSION = [
+const SAVES_FROM_EVERY_VERSION: readonly {
+  readonly version: number;
+  readonly text: string;
+  readonly digs: number;
+  readonly held: Partial<Record<FindId, number>>;
+  readonly mission: number;
+  readonly savedAt?: number;
+}[] = [
   {
     version: 1,
     text: "N4IgbgpgTgzglgewHYgFwEYA0IDGALCHAazRABMAWCsnAMwGYBOEbAcwEMBbCNUKdpGQSc0AJgoAOdIwAMAVnQVsnOElWte5OKxhoKM7ABt2MAC4AxVWVKnVAeSg8AvtgKHrqULaQOeGLLgIAA5B0L5o0thwUMjhqADs2FwARtDmCDDwhmj0TnlAA===",
@@ -66,6 +74,14 @@ const SAVES_FROM_EVERY_VERSION = [
     digs: 93,
     held: { copperOre: 58, tinOre: 35, ironOre: 24, amberFossil: 2, boneFlute: 1, clayTablet: 3 },
     mission: 6,
+  },
+  {
+    version: 6,
+    text: "N4IgbgpgTgzglgewHYgFwDYA0IDGALCHAazRAE4AGAEwDMAWCdOkbGAQ0ioEEAXNARgDs6AKx0AzACZ+FWbOwBzNgFsIaUFDZIqCZWjpl04wYJEAOSdh5xV6kFAjK2cbdDTi6AX2zKXLhXZUcAowaGYU2AA2bDA8AGIuVKQ4CAAOqdAA8g4sIBAAHhlQcBBIOGqo4dhUEKk8eGgRIDW1ELGN2GwArjwIACLBAApQCAoOMKGoFN4gBJFJqKCxbFAAkjqRAlYu2RVS2HAjSLsCWLhpRSeo5tgARsgQcZE9e9g40QCeACpst5EQfFQkhmsQQUA+dhSylS/x4EAWgkUCDYkQAyjwVoCml0kJEEMR4WgANogGhsHC9cG5bq9AYBAC6M1SIzhFMQKEWzWCMFRLnKkN0ymQHRAOKhQo5/GwmhyQMseVScBwaEEZE8IPKSAqoBcADUSgB3UhkilgiEzE2UiGcpz4FxtYkaQhwDLJC7QADqhzU2GZo3Gk34klknnpPjYNQF6U93rQ6HVvsxk1AKWjUC9svjnR6ujY1mQyZAty6cEigKJjPVQA",
+    digs: 80,
+    held: { copperOre: 58, tinOre: 32, ironOre: 16, boneFlute: 3, clayTablet: 2, starIdol: 1 },
+    mission: 8,
+    savedAt: 1_765_432_100_000,
   },
 ];
 
@@ -179,6 +195,8 @@ describe("save", () => {
     expect(Object.fromEntries(selectHeld(game).map(({ find, count }) => [find, count]))).toEqual(save.held);
     expect(selectActiveMission(game)?.number).toBe(save.mission);
     expect(selectLastDig(dig(game, 1))?.number).toBe(save.digs + 1);
+    const loaded = deserialise(save.text);
+    expect(loaded.ok && loaded.savedAt).toBe(save.savedAt);
   });
 
   it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 3))(

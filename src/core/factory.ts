@@ -79,6 +79,16 @@ export function stepFactory(game: GameState, ms: number, content: Content): Game
   return game;
 }
 
+/** How many milliseconds the machines work before one of them next makes a Part; Infinity while none is running. */
+export function nextPartIn(game: GameState, content: Content): number {
+  let next = Infinity;
+  for (const machine of game.factory.machines) {
+    const recipe = recipeOf(machine, content);
+    if (recipe && holdsInputs(game, recipe)) next = Math.min(next, recipe.ms - machine.progress);
+  }
+  return next;
+}
+
 function withMachine(game: GameState, index: number, machine: MachineState): GameState {
   const machines = game.factory.machines.map((each, at) => (at === index ? machine : each));
   return { ...game, factory: { ...game.factory, machines } };

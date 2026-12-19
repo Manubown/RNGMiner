@@ -5,6 +5,7 @@ import {
   CONTENT,
   newGame,
   selectActiveMission,
+  selectAutomations,
   selectFactory,
   selectParts,
   selectScenes,
@@ -20,10 +21,13 @@ import {
 const MAX_LINE = 28;
 
 /**
- * One turn of a player who Digs, and once the Factory exists gives its machine
- * the first recipe and watches it work whenever it has the Ore to.
+ * One turn of a player who Digs, builds every Automation as soon as it can,
+ * and once the Factory exists gives its machine the first recipe and watches
+ * it work whenever it has the Ore to.
  */
 function takeTurn(game: GameState): GameState {
+  const buildable = selectAutomations(game).find((automation) => automation.buildable);
+  if (buildable) game = applyCommand(game, { type: "buildAutomation", automation: buildable.id });
   const factory = selectFactory(game);
   if (factory?.machines[0]?.recipe === null) {
     game = applyCommand(game, { type: "assignRecipe", machine: 0, recipe: factory.recipes[0]!.id });
@@ -76,6 +80,25 @@ describe("the Story chain", () => {
         expect(selectActiveMission(game)?.number).toBe(mission.number);
         const running = selectFactory(game)!.machines[0]!.status === "running";
         game = running ? advance(game, 100) : applyCommand(game, { type: "dig" });
+      }
+
+      expect(selectActiveMission(game)?.number).not.toBe(mission.number);
+    }
+  });
+
+  it("unlocks auto-dig with a Mission, and the Mission it then gives is completed by building it", () => {
+    for (const seed of [7, 8]) {
+      let game = newGame(seed);
+      for (let turns = 0; selectAutomations(game).length === 0; turns++) {
+        if (turns === 5000) throw new Error("Auto-dig is not unlocked after 5000 turns");
+        game = takeTurn(game);
+      }
+      const mission = selectActiveMission(game)!;
+      expect(mission).toMatchObject({ goal: "Build Auto-dig", progress: 0, target: 1 });
+
+      while (!selectAutomations(game)[0]!.built) {
+        expect(selectActiveMission(game)?.number).toBe(mission.number);
+        game = takeTurn(game);
       }
 
       expect(selectActiveMission(game)?.number).not.toBe(mission.number);

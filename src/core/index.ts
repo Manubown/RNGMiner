@@ -1,6 +1,8 @@
 // The core's public interface. The interface and the tests use only what is exported here.
+export { summariseAway, type AwaySummary, type GainedFind, type GainedPart } from "./away";
 export { applyCommand, type Command } from "./commands";
 export { CONTENT, type Content } from "./content";
+export type { AutomationId } from "./content/automations";
 export type { FindId } from "./content/finds";
 export type { PartId } from "./content/parts";
 export type { FindKind, TierId } from "./content/rarityTiers";
@@ -10,7 +12,7 @@ export type { TierOdds } from "./findRoll";
 export { newGame, type GameState } from "./game";
 export type { MiningLevel } from "./miningLevel";
 export { deserialise, serialise, type LoadedSave } from "./save";
-export { advance } from "./time";
+export { advance, advanceWhileClosed } from "./time";
 export {
   selectHeld,
   selectLastDig,
@@ -37,3 +39,4 @@ export {
   type RecipeInput,
   type TrackScene,
 } from "./selectors";
+export { selectAutomations, type Automation, type AutomationCost } from "./selectors";

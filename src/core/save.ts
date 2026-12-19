@@ -2,18 +2,25 @@ import { compressToBase64, decompressFromBase64 } from "lz-string";
 import type { GameState } from "./game";
 import { SAVE_MIGRATIONS, SAVE_VERSION, type SavedGame } from "./saveMigrations";
 
-/** A save read back: the game it holds, or why it was refused. */
+/** A save read back: the game it holds and when it was saved, or why it was refused. */
 export type LoadedSave =
-  | { readonly ok: true; readonly game: GameState }
+  | {
+      readonly ok: true;
+      readonly game: GameState;
+      /** When the save was written, as given to `serialise`; absent when it was given no time. */
+      readonly savedAt?: number;
+    }
   | { readonly ok: false; readonly message: string };
 
 /**
  * What save text holds once decompressed, in every version. `check` is the
- * checksum of the game's JSON, so damaged text is refused instead of loaded.
+ * checksum of the game's JSON, after the time it was saved if it has one, so
+ * damaged text is refused instead of loaded.
  */
 interface SaveData {
   readonly version: unknown;
   readonly check: string;
+  readonly savedAt?: unknown;
   readonly game: SavedGame;
 }
 
@@ -27,10 +34,23 @@ function checksum(text: string): string {
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
-/** The game as save text: the whole state, so every field of it is kept. */
-export function serialise(game: GameState): string {
+/** The text the checksum of a save is taken over. */
+function checkedText(json: string, savedAt: number | undefined): string {
+  return savedAt === undefined ? json : `${savedAt} ${json}`;
+}
+
+/**
+ * The game as save text: the whole state, so every field of it is kept.
+ * `savedAt` is when the save is written, in milliseconds since 1970 as the
+ * interface's clock reads it; the core never reads the clock itself. The time
+ * a reopened game was closed is counted from it.
+ */
+export function serialise(game: GameState, savedAt?: number): string {
   const json = JSON.stringify(game);
-  return compressToBase64(`{"version":${SAVE_VERSION},"check":"${checksum(json)}","game":${json}}`);
+  const time = savedAt === undefined ? "" : `,"savedAt":${savedAt}`;
+  return compressToBase64(
+    `{"version":${SAVE_VERSION},"check":"${checksum(checkedText(json, savedAt))}"${time},"game":${json}}`,
+  );
 }
 
 /**
@@ -44,7 +64,10 @@ export function deserialise(text: string): LoadedSave {
   } catch {
     return DAMAGED;
   }
-  if (typeof save?.game !== "object" || save.check !== checksum(JSON.stringify(save.game))) return DAMAGED;
+  if (typeof save?.game !== "object") return DAMAGED;
+  const { savedAt } = save;
+  if (savedAt !== undefined && typeof savedAt !== "number") return DAMAGED;
+  if (save.check !== checksum(checkedText(JSON.stringify(save.game), savedAt))) return DAMAGED;
 
   const { version } = save;
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1 || version > SAVE_VERSION) {
@@ -52,5 +75,6 @@ export function deserialise(text: string): LoadedSave {
   }
   let game = save.game;
   for (const migrate of SAVE_MIGRATIONS.slice(version - 1)) game = migrate(game);
-  return { ok: true, game: game as unknown as GameState };
+  const loaded = { ok: true, game: game as unknown as GameState } as const;
+  return savedAt === undefined ? loaded : { ...loaded, savedAt };
 }

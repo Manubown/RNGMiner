@@ -12,5 +12,5 @@ export interface Recipe {
 
 /** Every recipe a machine slot can be given, by id. */
 export const RECIPES: Readonly<Record<string, Recipe>> = {
-  copperWire: { part: "copperWire", inputs: { copperOre: 3 }, ms: 4000 },
+  copperWire: { part: "copperWire", inputs: { copperOre: 3 }, ms: 5000 },
 };

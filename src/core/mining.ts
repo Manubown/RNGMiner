@@ -1,3 +1,4 @@
+import { runningAutomationBuilt } from "./automation";
 import { countDig } from "./badLuckProtection";
 import type { Content } from "./content";
 import { FINDS, type FindId } from "./content/finds";
@@ -18,16 +19,34 @@ export interface MiningState {
   readonly depth: number;
   /** The depth of the deepest layer reached; every layer above it is reached too. */
   readonly deepest: number;
+  /** Milliseconds auto-dig has worked on its next Dig. */
+  readonly autoDigProgress: number;
 }
 
 export function newMiningState(): MiningState {
-  return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0 };
+  return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0, autoDigProgress: 0 };
 }
 
-/** One Dig: rolls once for a Find from the table of the miner's layer and adds it to what the player holds. */
+/** One Dig by hand: rolls once for a Find from the table of the miner's layer and adds it to what the player holds. */
 export function dig(game: GameState, content: Content): GameState {
+  return makeDig(game, content, false);
+}
+
+/** The most of a Find that automated output piles up; Digs by hand and Mission rewards may go past it. */
+export function storageCap(find: FindId, content: Content): number {
+  return content.storageCaps[FINDS[find].tier];
+}
+
+/**
+ * One Dig, by hand or automated. Both roll, count towards bad-luck protection
+ * and give experience alike; an automated Dig leaves its Find in the rock
+ * when the player holds that Find's storage cap already.
+ */
+function makeDig(game: GameState, content: Content, automated: boolean): GameState {
   const random = stepRandom(game.random);
   const find = rollFind(currentLayer(game, content).table, randomValue(random), game.protection.digsSince);
+  const count = game.held[find] ?? 0;
+  const kept = !automated || count < storageCap(find, content);
   return {
     ...game,
     random,
@@ -37,7 +56,21 @@ export function dig(game: GameState, content: Content): GameState {
       lastFind: find,
       experience: game.mining.experience + MINING_EXPERIENCE.perDig,
     },
-    held: { ...game.held, [find]: (game.held[find] ?? 0) + 1 },
+    held: kept ? { ...game.held, [find]: count + 1 } : game.held,
     protection: countDig(game.protection, FINDS[find].tier),
   };
+}
+
+/** How many milliseconds auto-dig works before its next Dig; Infinity until it is built. */
+export function nextAutoDigIn(game: GameState, content: Content): number {
+  if (!runningAutomationBuilt(game, "mining", content)) return Infinity;
+  return content.autoDigMs - game.mining.autoDigProgress;
+}
+
+/** One step of `ms` milliseconds: once auto-dig is built, it makes a Dig every time its interval is up. */
+export function stepMining(game: GameState, ms: number, content: Content): GameState {
+  if (!runningAutomationBuilt(game, "mining", content)) return game;
+  let progress = game.mining.autoDigProgress + ms;
+  for (; progress >= content.autoDigMs; progress -= content.autoDigMs) game = makeDig(game, content, true);
+  return { ...game, mining: { ...game.mining, autoDigProgress: progress } };
 }
