@@ -20,3 +20,9 @@ export function goDeeper(game: GameState, content: Content): GameState {
   const depth = game.mining.deepest + 1;
   return { ...game, mining: { ...game.mining, depth, deepest: depth } };
 }
+
+/** Moves the miner into a layer already reached. */
+export function goToLayer(game: GameState, depth: number): GameState {
+  if (depth < 0 || depth > game.mining.deepest) return game;
+  return { ...game, mining: { ...game.mining, depth } };
+}
