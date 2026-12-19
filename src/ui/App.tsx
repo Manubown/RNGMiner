@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { selectScenes, type TrackId } from "../core";
 import type { Scene } from "../scenes/scene";
+import { ContractStrip } from "./ContractStrip";
 import { LookupProvider } from "./lookup";
 import { MissionCard } from "./MissionCard";
 import { PanelArea } from "./PanelArea";
@@ -66,6 +67,7 @@ export function App() {
         )}
         <footer className="dock">
           {Info && <Info />}
+          <ContractStrip track={inView} />
           <div className="dock-actions">
             {scenePanels.map(({ id, title, Opener }) => (
               <button key={id} type="button" className="opener" aria-pressed={open?.id === id} onClick={() => toggle(id)}>

@@ -1,4 +1,4 @@
-import type { PartId, TierId } from "../core";
+import type { PartId, TierId, TrackId } from "../core";
 
 /** The dark outline around shapes drawn in a Scene. */
 export const OUTLINE_COLOR = "#1a120c";
@@ -14,4 +14,10 @@ export const TIER_COLORS: Readonly<Record<TierId, string>> = {
 /** The colour of each Part, shared by the Scenes and the panels. */
 export const PART_COLORS: Readonly<Record<PartId, string>> = {
   copperWire: "#d9844a",
+};
+
+/** The colour of each Track's character, shared by the Scenes and the panels. */
+export const CHARACTER_COLORS: Readonly<Record<TrackId, string>> = {
+  mining: "#c98a3e",
+  factory: "#4f9fa3",
 };
