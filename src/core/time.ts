@@ -1,8 +1,9 @@
 import { CONTENT, type Content } from "./content";
 import type { TrackId } from "./content/tracks";
+import { settleMissions } from "./contracts";
 import { stepFactory } from "./factory";
 import type { GameState } from "./game";
-import { settleStory } from "./story";
+import { countsChanged } from "./missions";
 
 /**
  * The length of one step, in milliseconds. Time moves the game one whole step
@@ -40,10 +41,12 @@ export function advance(game: GameState, ms: number, content: Content = CONTENT)
   return { ...game, time: { remainder } };
 }
 
-/** One step: every Track that moves now moves, then any Story Mission this completes is paid. */
+/** One step: every Track that moves now moves, then any Mission this completes is paid. */
 function step(game: GameState, content: Content): GameState {
+  const before = game;
   for (const [track, stepTrack] of TIMED_TRACKS) {
     if (trackAdvances(game, track)) game = stepTrack(game, STEP_MS, content);
   }
-  return settleStory(game, content.storyChain);
+  // Most steps only move work along; settling then would find nothing to complete.
+  return countsChanged(before, game) ? settleMissions(game, content) : game;
 }

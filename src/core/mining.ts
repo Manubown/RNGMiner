@@ -12,6 +12,8 @@ export interface MiningState {
   readonly digs: number;
   /** The Find of the latest Dig, or null before the first Dig. */
   readonly lastFind: FindId | null;
+  /** How many of each Find Digs have yielded; a Find never yielded is absent. */
+  readonly found: Readonly<Partial<Record<FindId, number>>>;
   /** Mining experience gained since the game began. */
   readonly experience: number;
   /** The depth of the layer the miner is in: 0 for the first layer. */
@@ -21,7 +23,7 @@ export interface MiningState {
 }
 
 export function newMiningState(): MiningState {
-  return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0 };
+  return { digs: 0, lastFind: null, found: {}, experience: 0, depth: 0, deepest: 0 };
 }
 
 /** One Dig: rolls once for a Find from the table of the miner's layer and adds it to what the player holds. */
@@ -35,6 +37,7 @@ export function dig(game: GameState, content: Content): GameState {
       ...game.mining,
       digs: game.mining.digs + 1,
       lastFind: find,
+      found: { ...game.mining.found, [find]: (game.mining.found[find] ?? 0) + 1 },
       experience: game.mining.experience + MINING_EXPERIENCE.perDig,
     },
     held: { ...game.held, [find]: (game.held[find] ?? 0) + 1 },

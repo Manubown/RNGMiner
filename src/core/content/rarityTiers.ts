@@ -22,3 +22,6 @@ export const RARITY_TIERS = [
 ] as const satisfies readonly RarityTier[];
 
 export type TierId = (typeof RARITY_TIERS)[number]["id"];
+
+/** The tiers that yield Relics. */
+export type RelicTierId = Extract<(typeof RARITY_TIERS)[number], { readonly kind: "relic" }>["id"];

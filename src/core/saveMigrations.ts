@@ -33,6 +33,10 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
     factory: { machines: [{ recipe: null, progress: 0 }], made: {} },
     parts: {},
   }),
+  // 5 → 6: Contracts. No Track of an older game has offered one yet, and its
+  // count of each Find Digs have yielded starts from 0: a goal only counts the
+  // Finds yielded once it is set.
+  (game) => ({ ...game, mining: { ...(game.mining as SavedGame), found: {} }, contracts: {} }),
 ];
 
 export const SAVE_VERSION = SAVE_MIGRATIONS.length + 1;

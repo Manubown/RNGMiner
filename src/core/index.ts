@@ -1,6 +1,7 @@
 // The core's public interface. The interface and the tests use only what is exported here.
 export { applyCommand, type Command } from "./commands";
 export { CONTENT, type Content } from "./content";
+export type { Character } from "./content/characters";
 export type { FindId } from "./content/finds";
 export type { PartId } from "./content/parts";
 export type { FindKind, TierId } from "./content/rarityTiers";
@@ -37,3 +38,4 @@ export {
   type RecipeInput,
   type TrackScene,
 } from "./selectors";
+export { selectContracts, type ActiveContract, type TrackContracts } from "./selectors";

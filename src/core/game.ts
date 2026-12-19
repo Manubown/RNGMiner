@@ -1,6 +1,7 @@
 import { newBadLuckProtectionState, type BadLuckProtectionState } from "./badLuckProtection";
 import type { FindId } from "./content/finds";
 import type { PartId } from "./content/parts";
+import { newContractsState, type ContractsState } from "./contracts";
 import { newFactoryState, type FactoryState } from "./factory";
 import { newMiningState, type MiningState } from "./mining";
 import { seedRandom, type RandomState } from "./random";
@@ -21,6 +22,7 @@ export interface GameState {
   readonly factory: FactoryState;
   /** How many of each Part the player holds; a Part never held is absent. */
   readonly parts: Readonly<Partial<Record<PartId, number>>>;
+  readonly contracts: ContractsState;
 }
 
 export function newGame(seed: number): GameState {
@@ -34,5 +36,6 @@ export function newGame(seed: number): GameState {
     scene: newSceneState(),
     factory: newFactoryState(),
     parts: {},
+    contracts: newContractsState(),
   };
 }
