@@ -1,20 +1,39 @@
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
+import { selectScenes, type TrackId } from "../core";
+import { createFactoryScene } from "../scenes/factory";
 import { createMiningScene } from "../scenes/mining";
+import type { Scene } from "../scenes/scene";
+import { FactoryPanel } from "./FactoryPanel";
 import { MiningPanel } from "./MiningPanel";
 import { MissionCard } from "./MissionCard";
 import { SavePanel } from "./SavePanel";
 import { SceneCanvas } from "./SceneCanvas";
+import { SceneSwitch } from "./SceneSwitch";
+import { useGame } from "./store";
+
+/** The panel beside each Track's Scene. */
+const PANELS: Readonly<Record<TrackId, ComponentType>> = {
+  mining: MiningPanel,
+  factory: FactoryPanel,
+};
 
 export function App() {
-  const [scene] = useState(createMiningScene);
+  // Each Scene is made once, so its animations carry on when it comes back into view.
+  const [scenes] = useState((): Readonly<Record<TrackId, Scene>> => ({
+    mining: createMiningScene(),
+    factory: createFactoryScene(),
+  }));
+  const inView = useGame(selectScenes).find((scene) => scene.inView)!.track;
+  const Panel = PANELS[inView];
   const [saveOpen, setSaveOpen] = useState(false);
 
   return (
     <main className="app">
-      <SceneCanvas scene={scene}>
+      <SceneCanvas scene={scenes[inView]}>
         <MissionCard />
+        <SceneSwitch />
       </SceneCanvas>
-      <MiningPanel />
+      <Panel />
       {saveOpen ? (
         <SavePanel onClose={() => setSaveOpen(false)} />
       ) : (

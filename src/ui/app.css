@@ -320,6 +320,95 @@ body {
   outline-offset: 2px;
 }
 
+/* Each Track's Scene, one tap away, over the bottom right of the Scene. */
+.scene-switch {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #3a2c22;
+  border-radius: 12px;
+  background: rgba(23, 18, 14, 0.86);
+}
+
+.scene-switch button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #a8957f;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene-switch button[aria-pressed="true"] {
+  background: #e9c23f;
+  color: #2a1d0e;
+}
+
+.scene-switch button:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 1px;
+}
+
+/* A recipe for the machine's slot: one tap gives it to the machine. */
+.recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.recipes button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1px 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 2px solid #3a2c22;
+  border-radius: 10px;
+  background: #2c221b;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.recipes .swatch {
+  grid-row: span 2;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.recipes small {
+  color: #a8957f;
+  font-size: 0.78rem;
+}
+
+.recipes button[aria-pressed="true"] {
+  border-color: #e9c23f;
+  background: #3a2e1f;
+}
+
+.recipes button:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 2px;
+}
+
 .dig {
   margin-top: 4px;
   padding: 14px;

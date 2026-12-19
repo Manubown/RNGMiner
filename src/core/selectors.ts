@@ -161,6 +161,7 @@ export function selectScenes(game: GameState): TrackScene[] {
 export interface RecipeInput {
   readonly find: FindId;
   readonly name: string;
+  readonly tier: TierId;
   readonly count: number;
 }
 
@@ -208,7 +209,10 @@ export function selectFactory(game: GameState, content: Content = CONTENT): Fact
       part: recipe.part,
       name: PARTS[recipe.part].name,
       tier: PARTS[recipe.part].tier,
-      inputs: inputsOf(recipe).map(([find, count]) => ({ find, name: FINDS[find].name, count })),
+      inputs: inputsOf(recipe).map(([find, count]) => {
+        const { name, tier } = FINDS[find];
+        return { find, name, tier, count };
+      }),
       seconds: recipe.ms / 1000,
     })),
     partsMade: PART_IDS.reduce((sum, part) => sum + (game.factory.made[part] ?? 0), 0),

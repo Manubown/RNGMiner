@@ -82,7 +82,12 @@ describe("the Factory", () => {
     expect(selectFactory(game, content)).toMatchObject({
       machines: [{ recipe: null, status: "idle", progress: 0 }],
       recipes: [
-        { id: "wire", name: "Copper Wire", inputs: [{ find: "copperOre", name: "Copper Ore", count: 2 }], seconds: 1 },
+        {
+          id: "wire",
+          name: "Copper Wire",
+          inputs: [{ find: "copperOre", name: "Copper Ore", tier: "common", count: 2 }],
+          seconds: 1,
+        },
       ],
     });
     expect(selectScenes(game)).toEqual([

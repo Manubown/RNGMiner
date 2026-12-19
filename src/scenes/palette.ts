@@ -1,4 +1,4 @@
-import type { TierId } from "../core";
+import type { PartId, TierId } from "../core";
 
 /** The colour of each rarity tier, shared by the Scenes and the panels. */
 export const TIER_COLORS: Readonly<Record<TierId, string>> = {
@@ -6,4 +6,9 @@ export const TIER_COLORS: Readonly<Record<TierId, string>> = {
   uncommon: "#6cc46f",
   rare: "#56a6f0",
   epic: "#c27af0",
+};
+
+/** The colour of each Part, shared by the Scenes and the panels. */
+export const PART_COLORS: Readonly<Record<PartId, string>> = {
+  copperWire: "#d9844a",
 };
