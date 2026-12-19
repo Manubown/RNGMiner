@@ -10,9 +10,12 @@ export type SavedGame = Readonly<Record<string, unknown>>;
  * values out: a `new…State()` call would change under it later.
  */
 export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
-  // Version 2 adds Mining experience and depth layers: each Dig made so far
-  // earns the 1 experience a Dig earns in version 2, and the miner is in the
-  // first layer, the only one reached.
+  // 1 → 2: Story Missions. An older game has completed none, unlocked nothing,
+  // and the first goal counts from zero, as in a new game.
+  (game) => ({ ...game, story: { completed: 0, goalStart: 0, unlocked: [] } }),
+  // 2 → 3: Mining experience and depth layers. Each Dig made so far earns the
+  // 1 experience a Dig earns in version 3, and the miner is in the first
+  // layer, the only one reached.
   (game) => {
     const mining = game.mining as SavedGame;
     return { ...game, mining: { ...mining, experience: mining.digs, depth: 0, deepest: 0 } };

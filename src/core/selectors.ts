@@ -6,6 +6,7 @@ import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
 import { canGoDeeper, currentLayer } from "./layers";
 import { miningLevel, type MiningLevel } from "./miningLevel";
+import { goalProgress, goalText, rewardText } from "./missions";
 import { requirementMet } from "./requirements";
 
 /** The odds of every rarity tier the next Dig can yield in the miner's layer: the odds the roll uses. */
@@ -78,4 +79,44 @@ export function selectLayers(game: GameState, content: Content = CONTENT): Layer
     ready: ready && depth === game.mining.deepest + 1,
     requirements: requirements.map((requirement) => ({ ...requirement, met: requirementMet(game, requirement) })),
   }));
+}
+
+export interface ActiveMission {
+  /** Which Story Mission of the chain this is, counting from 1. */
+  readonly number: number;
+  /** What the goal asks for, in one short line. */
+  readonly goal: string;
+  /** How far the player has come towards `target`. */
+  readonly progress: number;
+  readonly target: number;
+  /** What completing it pays, in one short line; "" if it pays nothing the player can see yet. */
+  readonly reward: string;
+}
+
+/** The one active Story Mission, or null once the chain is complete. */
+export function selectActiveMission(game: GameState, content: Content = CONTENT): ActiveMission | null {
+  const mission = content.storyChain[game.story.completed];
+  if (!mission) return null;
+  return {
+    number: game.story.completed + 1,
+    goal: goalText(mission.goal),
+    progress: goalProgress(game, mission.goal, game.story.goalStart),
+    target: mission.goal.count,
+    reward: rewardText(mission.reward),
+  };
+}
+
+export interface UnlockedSystem {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Every system a completed Story Mission has unlocked. A system not listed here
+ * is locked, and every selector leaves it out.
+ */
+export function selectUnlockedSystems(game: GameState, content: Content = CONTENT): UnlockedSystem[] {
+  return Object.entries(content.systems)
+    .filter(([id]) => game.story.unlocked.includes(id))
+    .map(([id, { name }]) => ({ id, name }));
 }

@@ -4,6 +4,7 @@ import {
   applyCommand,
   deserialise,
   newGame,
+  selectActiveMission,
   selectHeld,
   selectLastDig,
   selectLayers,
@@ -15,9 +16,9 @@ import {
 } from ".";
 
 /**
- * A save written by every save version so far, and what it held. Raising the
- * save version adds one written by the new version, so each later change has
- * to keep all of them loading.
+ * A save written by every save version so far, what it held and which Story
+ * Mission was active in it. Raising the save version adds one written by the
+ * new version, so each later change has to keep all of them loading.
  */
 const SAVES_FROM_EVERY_VERSION = [
   {
@@ -25,13 +26,21 @@ const SAVES_FROM_EVERY_VERSION = [
     text: "N4IgbgpgTgzglgewHYgFwEYA0IDGALCHAazRABMAWCsnAMwGYBOEbAcwEMBbCNUKdpGQSc0AJgoAOdIwAMAVnQVsnOElWte5OKxhoKM7ABt2MAC4AxVWVKnVAeSg8AvtgKHrqULaQOeGLLgIAA5B0L5o0thwUMjhqADs2FwARtDmCDDwhmj0TnlAA===",
     digs: 40,
     held: { copperOre: 19, tinOre: 11, ironOre: 7, amberFossil: 3 },
+    mission: 1,
   },
   {
     version: 2,
-    text: "N4IgbgpgTgzglgewHYgFwCYA0IDGALCHAazRAgCN0A2CCAdgFYRsBzAQwFsI1Qo2kAJgg5oAjAGYAHOICcdGQBYqABmwc4SDSx4gBcFjDQNVIADZsYAFwBiGgaUsaA8lG7YIADwAO0OBCQ43KjG2AIQXpZ4YqG0PlZiAL7YBKb2qKCOSC5BogrYOAhePlDZYjLYcFDIpajlIJzk0NYIMPCmaOLYUACuSBAAKmzkphCWaFhmEGwCNaLYVmxQAJJC7ahzIG2QJa6JCQlAA",
+    text: "N4IgbgpgTgzglgewHYgFwCYA0IDGALCHAazRABMyAOAVgEMIA2CEbAc1oFtnVQpakyCDmnTUAjAE4A7AwYBmSnOwc4SVazSgycVjDQMADNgA2tGABcAYqrKk4UZAHkozAL7YCx2zxD2nLtDEpbBwEAAcw6GdudAAWbHNVaLQ5LBBOACNoSwQYeGMRdxALBCgAT01cITDjCHMIbyUQVgRaYwBlc1ooczRYymwAVyRjBGIGtABtAF1XOaA",
+    digs: 60,
+    held: { copperOre: 24, tinOre: 32, ironOre: 17, amberFossil: 2 },
+    mission: 4,
+  },
+  {
+    version: 3,
+    text: "N4IgbgpgTgzglgewHYgFwGYA0IDGALCHAazRACYBOAEwEYqAOAVgDYRsBzAQwFsI1QonJFQTc0NdPXQUA7BQAszAAzZucJOvb8QVOOxhpGKkABtOMAC4AxdVVIX1AeSh9sEAB4AHaHAhIcfKhG2FQQnhZ44iEQYRCW4gC+2AQmdqigDkjOgTTy2DgInt5Q2WiU2HBQyKWoFNg8AEbQVggw8CZoWCBQAK5IEAAqnA0mEBZl2KOcVDU02JacUACSIh2ocyDtkCUuifMWCFAAntoF3J6jFhBpZBwInCYAyhaL46jGfSYIxNdoANoAXQSwKAA===",
     digs: 50,
     held: {
-      copperOre: 19,
+      copperOre: 29,
       tinOre: 14,
       leadOre: 1,
       ironOre: 9,
@@ -40,6 +49,7 @@ const SAVES_FROM_EVERY_VERSION = [
       runeTablet: 2,
       starIdol: 1,
     },
+    mission: 3,
   },
 ];
 
@@ -150,17 +160,21 @@ describe("save", () => {
     expectShapeOf(newGame(1), game, "game");
     expect(selectLastDig(game)?.number).toBe(save.digs);
     expect(Object.fromEntries(selectHeld(game).map(({ find, count }) => [find, count]))).toEqual(save.held);
+    expect(selectActiveMission(game)?.number).toBe(save.mission);
     expect(selectLastDig(dig(game, 1))?.number).toBe(save.digs + 1);
   });
 
-  it("loads a version 1 save, from before Mining levels and layers, with its Digs as Mining experience, in the first layer", () => {
-    const game = load(SAVES_FROM_EVERY_VERSION[0]!.text);
+  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 3))(
+    "loads a version $version save, from before Mining levels and layers, with its Digs as Mining experience, in the first layer",
+    (save) => {
+      const game = load(save.text);
 
-    expect(selectMiningLevel(game)).toEqual(selectMiningLevel(dig(newGame(1), 40)));
-    expect(selectLayers(game).map(({ reached, current }) => ({ reached, current }))).toEqual(
-      selectLayers(newGame(1)).map(({ reached, current }) => ({ reached, current })),
-    );
-  });
+      expect(selectMiningLevel(game)).toEqual(selectMiningLevel(dig(newGame(1), save.digs)));
+      expect(selectLayers(game).map(({ reached, current }) => ({ reached, current }))).toEqual(
+        selectLayers(newGame(1)).map(({ reached, current }) => ({ reached, current })),
+      );
+    },
+  );
 
   it("refuses text that is not a save with a short message", () => {
     for (const text of ["", "   ", "hello", "{}", JSON.stringify({ version: 1 }), pack({ version: 1 })]) {

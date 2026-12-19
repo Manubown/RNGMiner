@@ -9,3 +9,9 @@ export type { MiningLevel } from "./miningLevel";
 export { deserialise, serialise, type LoadedSave } from "./save";
 export { selectHeld, selectLastDig, selectOdds, type HeldFind, type LastDig } from "./selectors";
 export { selectLayers, selectMiningLevel, type Layer, type RequirementStatus } from "./selectors";
+export {
+  selectActiveMission,
+  selectUnlockedSystems,
+  type ActiveMission,
+  type UnlockedSystem,
+} from "./selectors";

@@ -444,7 +444,7 @@ export function createMiningScene(): Scene {
         ctx.fillStyle = `rgba(0, 0, 0, ${1 - sinceMove / LAYER_FADE_MS})`;
         ctx.fillRect(0, 0, width, height);
       }
-      drawDepthGauge(ctx, layers);
+      drawDepthGauge(ctx, layers, height);
     },
   };
 }
