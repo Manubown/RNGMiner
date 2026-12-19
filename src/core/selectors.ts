@@ -3,6 +3,7 @@ import { FIND_IDS, FINDS, type FindId } from "./content/finds";
 import type { TierId } from "./content/rarityTiers";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
+import { miningLevel, type MiningLevel } from "./miningLevel";
 
 /** The odds of every rarity tier the next Dig can yield: the odds the roll uses. */
 export function selectOdds(_game: GameState): TierOdds[] {
@@ -39,4 +40,9 @@ export function selectLastDig(game: GameState): LastDig | null {
   const find = game.mining.lastFind;
   if (find === null) return null;
   return { number: game.mining.digs, find, name: FINDS[find].name, tier: FINDS[find].tier };
+}
+
+/** The Mining level and the progress towards the next one. */
+export function selectMiningLevel(game: GameState): MiningLevel {
+  return miningLevel(game.mining.experience);
 }

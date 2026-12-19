@@ -4,4 +4,6 @@ export type { FindId } from "./content/finds";
 export type { TierId } from "./content/rarityTiers";
 export type { TierOdds } from "./findRoll";
 export { newGame, type GameState } from "./game";
+export type { MiningLevel } from "./miningLevel";
 export { selectHeld, selectLastDig, selectOdds, type HeldFind, type LastDig } from "./selectors";
+export { selectMiningLevel } from "./selectors";
