@@ -18,6 +18,7 @@ body {
 
 /* Phone first: the Scene fills the screen above a short panel. */
 .app {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -48,7 +49,8 @@ body {
   border-top: 2px solid #3a2c22;
 }
 
-.panel h2 {
+.panel h2,
+.sheet h2 {
   margin: 0;
   font-size: 0.7rem;
   font-weight: 600;
@@ -119,6 +121,97 @@ body {
   outline-offset: 2px;
 }
 
+/* Export and import: a small button over the Scene opens a sheet over the panel. */
+.save-toggle {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: 10px;
+  padding: 6px 12px;
+  border: 2px solid #3a2c22;
+  border-radius: 8px;
+  background: rgba(34, 26, 20, 0.85);
+  color: #f1e6d6;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+  background: #221a14;
+  border-top: 2px solid #3a2c22;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet .close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: #3a2c22;
+  color: #f1e6d6;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sheet textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #3a2c22;
+  border-radius: 8px;
+  background: #17120e;
+  color: #f1e6d6;
+  font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
+  font-size: 0.75rem;
+  word-break: break-all;
+  resize: none;
+}
+
+.sheet .actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet .actions button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #e9c23f;
+  color: #2a1d0e;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet .actions button:disabled {
+  background: #3a2c22;
+  color: #8a7a68;
+  cursor: default;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #a8957f;
+}
+
 /* Wide screens: the Scene and the panel side by side. */
 @media (min-width: 800px) and (min-aspect-ratio: 1/1) {
   .app {
@@ -138,5 +231,24 @@ body {
     flex: 1;
     max-height: none;
     align-content: flex-start;
+  }
+
+  /* Over the top right of the Scene, beside the panel. */
+  .save-toggle {
+    right: 312px;
+  }
+
+  .sheet {
+    top: 0;
+    left: auto;
+    right: 300px;
+    bottom: auto;
+    width: 340px;
+    box-sizing: border-box;
+    padding: 14px;
+    border-top: none;
+    border-left: 2px solid #3a2c22;
+    border-bottom: 2px solid #3a2c22;
+    border-bottom-left-radius: 12px;
   }
 }
