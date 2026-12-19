@@ -6,6 +6,8 @@ import {
   newGame,
   selectHeld,
   selectLastDig,
+  selectLayers,
+  selectMiningLevel,
   serialise,
   type FindId,
   type GameState,
@@ -23,6 +25,21 @@ const SAVES_FROM_EVERY_VERSION = [
     text: "N4IgbgpgTgzglgewHYgFwEYA0IDGALCHAazRABMAWCsnAMwGYBOEbAcwEMBbCNUKdpGQSc0AJgoAOdIwAMAVnQVsnOElWte5OKxhoKM7ABt2MAC4AxVWVKnVAeSg8AvtgKHrqULaQOeGLLgIAA5B0L5o0thwUMjhqADs2FwARtDmCDDwhmj0TnlAA===",
     digs: 40,
     held: { copperOre: 19, tinOre: 11, ironOre: 7, amberFossil: 3 },
+  },
+  {
+    version: 2,
+    text: "N4IgbgpgTgzglgewHYgFwCYA0IDGALCHAazRAgCN0A2CCAdgFYRsBzAQwFsI1Qo2kAJgg5oAjAGYAHOICcdGQBYqABmwc4SDSx4gBcFjDQNVIADZsYAFwBiGgaUsaA8lG7YIADwAO0OBCQ43KjG2AIQXpZ4YqG0PlZiAL7YBKb2qKCOSC5BogrYOAhePlDZYjLYcFDIpajlIJzk0NYIMPCmaOLYUACuSBAAKmzkphCWaFhmEGwCNaLYVmxQAJJC7ahzIG2QJa6JCQlAA",
+    digs: 50,
+    held: {
+      copperOre: 19,
+      tinOre: 14,
+      leadOre: 1,
+      ironOre: 9,
+      silverOre: 1,
+      amberFossil: 3,
+      runeTablet: 2,
+      starIdol: 1,
+    },
   },
 ];
 
@@ -134,6 +151,15 @@ describe("save", () => {
     expect(selectLastDig(game)?.number).toBe(save.digs);
     expect(Object.fromEntries(selectHeld(game).map(({ find, count }) => [find, count]))).toEqual(save.held);
     expect(selectLastDig(dig(game, 1))?.number).toBe(save.digs + 1);
+  });
+
+  it("loads a version 1 save, from before Mining levels and layers, with its Digs as Mining experience, in the first layer", () => {
+    const game = load(SAVES_FROM_EVERY_VERSION[0]!.text);
+
+    expect(selectMiningLevel(game)).toEqual(selectMiningLevel(dig(newGame(1), 40)));
+    expect(selectLayers(game).map(({ reached, current }) => ({ reached, current }))).toEqual(
+      selectLayers(newGame(1)).map(({ reached, current }) => ({ reached, current })),
+    );
   });
 
   it("refuses text that is not a save with a short message", () => {
