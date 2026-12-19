@@ -1,6 +1,6 @@
 import { FIND_TABLE } from "./content/findTable";
 import { FIND_IDS, FINDS, type FindId } from "./content/finds";
-import type { TierId } from "./content/rarityTiers";
+import { RARITY_TIERS, type FindKind, type TierId } from "./content/rarityTiers";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
 
@@ -9,10 +9,21 @@ export function selectOdds(_game: GameState): TierOdds[] {
   return tierOdds(FIND_TABLE);
 }
 
-export interface HeldFind {
+interface FindDescription {
   readonly find: FindId;
   readonly name: string;
   readonly tier: TierId;
+  /** Ore or a Relic, which follows from the tier. */
+  readonly kind: FindKind;
+}
+
+function describeFind(find: FindId): FindDescription {
+  const { name, tier } = FINDS[find];
+  const { kind } = RARITY_TIERS.find(({ id }) => id === tier)!;
+  return { find, name, tier, kind };
+}
+
+export interface HeldFind extends FindDescription {
   readonly count: number;
 }
 
@@ -21,22 +32,19 @@ export function selectHeld(game: GameState): HeldFind[] {
   const held: HeldFind[] = [];
   for (const find of FIND_IDS) {
     const count = game.held[find] ?? 0;
-    if (count > 0) held.push({ find, name: FINDS[find].name, tier: FINDS[find].tier, count });
+    if (count > 0) held.push({ ...describeFind(find), count });
   }
   return held;
 }
 
-export interface LastDig {
+export interface LastDig extends FindDescription {
   /** Which Dig this was, counting from 1. */
   readonly number: number;
-  readonly find: FindId;
-  readonly name: string;
-  readonly tier: TierId;
 }
 
 /** The latest Dig and its Find, or null before the first Dig. */
 export function selectLastDig(game: GameState): LastDig | null {
   const find = game.mining.lastFind;
   if (find === null) return null;
-  return { number: game.mining.digs, find, name: FINDS[find].name, tier: FINDS[find].tier };
+  return { number: game.mining.digs, ...describeFind(find) };
 }

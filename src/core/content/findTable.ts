@@ -12,5 +12,16 @@ export interface FindTable {
 
 export const FIND_TABLE: FindTable = {
   weights: { common: 70, uncommon: 22, rare: 7, epic: 1 },
-  finds: ["copperOre", "tinOre", "ironOre", "amberFossil", "starIdol"],
+  finds: [
+    "copperOre",
+    "tinOre",
+    "ironOre",
+    "amberFossil",
+    "boneFlute",
+    "clayTablet",
+    "jadeBeetle",
+    "starIdol",
+    "sunMask",
+    "crystalSkull",
+  ],
 };
