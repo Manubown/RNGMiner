@@ -1,8 +1,9 @@
-import { FIND_TABLE } from "./content/findTable";
+import type { Content } from "./content";
 import type { FindId } from "./content/finds";
 import { MINING_EXPERIENCE } from "./content/miningExperience";
 import { rollFind } from "./findRoll";
 import type { GameState } from "./game";
+import { currentLayer } from "./layers";
 import { randomValue, stepRandom } from "./random";
 
 export interface MiningState {
@@ -12,16 +13,20 @@ export interface MiningState {
   readonly lastFind: FindId | null;
   /** Mining experience gained since the game began. */
   readonly experience: number;
+  /** The depth of the layer the miner is in: 0 for the first layer. */
+  readonly depth: number;
+  /** The depth of the deepest layer reached; every layer above it is reached too. */
+  readonly deepest: number;
 }
 
 export function newMiningState(): MiningState {
-  return { digs: 0, lastFind: null, experience: 0 };
+  return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0 };
 }
 
-/** One Dig: rolls once for a Find and adds it to what the player holds. */
-export function dig(game: GameState): GameState {
+/** One Dig: rolls once for a Find from the table of the miner's layer and adds it to what the player holds. */
+export function dig(game: GameState, content: Content): GameState {
   const random = stepRandom(game.random);
-  const find = rollFind(FIND_TABLE, randomValue(random));
+  const find = rollFind(currentLayer(game, content).table, randomValue(random));
   return {
     ...game,
     random,

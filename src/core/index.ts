@@ -1,9 +1,10 @@
 // The core's public interface. The interface and the tests use only what is exported here.
 export { applyCommand, type Command } from "./commands";
+export { CONTENT, type Content } from "./content";
 export type { FindId } from "./content/finds";
 export type { TierId } from "./content/rarityTiers";
 export type { TierOdds } from "./findRoll";
 export { newGame, type GameState } from "./game";
 export type { MiningLevel } from "./miningLevel";
 export { selectHeld, selectLastDig, selectOdds, type HeldFind, type LastDig } from "./selectors";
-export { selectMiningLevel } from "./selectors";
+export { selectLayers, selectMiningLevel, type Layer, type RequirementStatus } from "./selectors";

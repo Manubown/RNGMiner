@@ -9,9 +9,16 @@ export interface FindDefinition {
 export const FINDS = {
   copperOre: { name: "Copper Ore", tier: "common" },
   tinOre: { name: "Tin Ore", tier: "common" },
+  leadOre: { name: "Lead Ore", tier: "common" },
+  cobaltOre: { name: "Cobalt Ore", tier: "common" },
   ironOre: { name: "Iron Ore", tier: "uncommon" },
+  silverOre: { name: "Silver Ore", tier: "uncommon" },
+  goldOre: { name: "Gold Ore", tier: "uncommon" },
   amberFossil: { name: "Amber Fossil", tier: "rare" },
+  runeTablet: { name: "Rune Tablet", tier: "rare" },
+  crystalSkull: { name: "Crystal Skull", tier: "rare" },
   starIdol: { name: "Star Idol", tier: "epic" },
+  sunCrown: { name: "Sun Crown", tier: "epic" },
 } as const satisfies Record<string, FindDefinition>;
 
 export type FindId = keyof typeof FINDS;
