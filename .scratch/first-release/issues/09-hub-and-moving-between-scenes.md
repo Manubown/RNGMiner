@@ -6,12 +6,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] The Hub lists each unlocked Track with its level and whether something there is ready, running or blocked
-- [ ] Locked Tracks do not appear on the Hub
-- [ ] One tap on a Hub entry opens that Track's Scene; the Hub is one tap from any Scene
-- [ ] Active Missions and their progress are on the Hub
-- [ ] On a phone held upright, the Scene takes most of the screen and panels slide over part of it and can be dismissed
-- [ ] On a wide screen, the Scene and a panel sit side by side
-- [ ] Every core action can be repeated with one tap from its Scene
-- [ ] Tapping any item shows where it comes from and what it is used for, limited to what the player has unlocked
+- [x] The Hub lists each unlocked Track with its level and whether something there is ready, running or blocked
+- [x] Locked Tracks do not appear on the Hub
+- [x] One tap on a Hub entry opens that Track's Scene; the Hub is one tap from any Scene
+- [x] Active Missions and their progress are on the Hub
+- [x] On a phone held upright, the Scene takes most of the screen and panels slide over part of it and can be dismissed
+- [x] On a wide screen, the Scene and a panel sit side by side
+- [x] Every core action can be repeated with one tap from its Scene
+- [x] Tapping any item shows where it comes from and what it is used for, limited to what the player has unlocked
 - [ ] What the Hub shows comes from core selectors (test: ready, running and blocked for each Track)
