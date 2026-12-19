@@ -15,6 +15,7 @@ export {
   type LastDig,
   type TierLuck,
 } from "./selectors";
+export { selectCollectionLog, type CollectionLog, type CollectionLogEntry } from "./selectors";
 export { selectLayers, selectMiningLevel, type Layer, type RequirementStatus } from "./selectors";
 export {
   selectActiveMission,

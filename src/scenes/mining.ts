@@ -1,4 +1,4 @@
-import { selectLastDig, selectLayers, selectOdds, type GameState, type LastDig, type TierId } from "../core";
+import { selectLastDig, selectLayers, type GameState, type LastDig, type TierId } from "../core";
 import { drawDepthGauge } from "./depthGauge";
 import { layerLook, type LayerLook } from "./layerLooks";
 import { TIER_COLORS } from "./palette";
@@ -81,11 +81,6 @@ interface ShownFind {
   readonly dig: LastDig;
   /** When the Find left the rock. */
   readonly start: number;
-}
-
-interface Reveal extends ShownFind {
-  /** The name of the Relic's tier. */
-  readonly tierName: string;
 }
 
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
@@ -429,7 +424,7 @@ function drawSparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: num
 /** Draws a Relic's reveal over the whole Scene; false once it is over. */
 function drawReveal(
   ctx: CanvasRenderingContext2D,
-  { dig, start, tierName }: Reveal,
+  { dig, start }: ShownFind,
   now: number,
   left: number,
   top: number,
@@ -515,7 +510,7 @@ function drawReveal(
     ctx.lineJoin = "round";
     ctx.strokeStyle = OUTLINE_COLOR;
     const textY = REVEAL_Y + style.size + 8;
-    const label = `${tierName} Relic`.toUpperCase();
+    const label = `${dig.tierName} Relic`.toUpperCase();
     ctx.font = "bold 7px system-ui, sans-serif";
     ctx.lineWidth = 2;
     ctx.strokeText(label, REVEAL_X, textY);
@@ -539,7 +534,7 @@ export function createMiningScene(): Scene {
   let seenDig: number | null = null;
   let lastDigAt = Number.NEGATIVE_INFINITY;
   const shownFinds: ShownFind[] = [];
-  let reveal: Reveal | null = null;
+  let reveal: ShownFind | null = null;
   let seenDepth: number | null = null;
   let movedAt = Number.NEGATIVE_INFINITY;
 
@@ -559,8 +554,7 @@ export function createMiningScene(): Scene {
         seenDig = digNumber;
         lastDigAt = now;
         if (lastDig.kind === "relic") {
-          const tierName = selectOdds(game).find(({ tier }) => tier === lastDig.tier)?.name ?? "";
-          reveal = { dig: lastDig, start: now + IMPACT_MS, tierName };
+          reveal = { dig: lastDig, start: now + IMPACT_MS };
           shownFinds.length = 0;
         } else {
           shownFinds.push({ dig: lastDig, start: now + IMPACT_MS });

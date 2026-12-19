@@ -5,6 +5,7 @@ import {
   deserialise,
   newGame,
   selectActiveMission,
+  selectCollectionLog,
   selectHeld,
   selectLastDig,
   selectLayers,
@@ -57,6 +58,22 @@ const SAVES_FROM_EVERY_VERSION = [
     text: "N4IgbgpgTgzglgewHYgFwBYA0IDGALCHAazRAEMyAmARgAYATATgCMRsBzMgWwjVCjJJ6CLmgAc1AGy0xAZlmTq2LnCSr2fEPTjsYadAFZsAGzIwALgDFV9UjgQAHB9ADyUXtggAPZ1DgQkHF4MIy0IB3M8NFpseghwiAtogF9sAmNbVFBzVTdg6lD7J1d3NEpQuChkPLQ6bBxTAE8AFTJmYwhzWuxuZmhLBBh4YzRZbAArMjiAIXjzDtrUkAsEKEbNey4HDvMITMoOBDJjAGVzMigu1BiQAFckYwRiPbQAbQBdJYcq3Zwc5E02l0J1UQQ2Ii4AOu2Hum0hKFQYxAAlKqGoSPCcBw+gMyTxySAA=",
     digs: 45,
     held: { copperOre: 25, tinOre: 15, ironOre: 10, amberFossil: 3, clayTablet: 1, jadeBeetle: 1 },
+    mission: 3,
+  },
+  {
+    version: 5,
+    text: "N4IgbgpgTgzglgewHYgFwFYA0IDGALCHAazRAgEYBDABgGYBOaykbAc0oFsI1QpKkAJgg5oAHOQBs1UbQAsE2tg5wkK1jxAC4rGGllYQAG0owALgDEVA0jgQAHO9ADyUbtggAPR1DgQkOblR9bAEIO1M8NGoQiDCIMyiAX2wCQ2tUUFMVF0DJbBxjAE8AFUoAI0MIUzQAJmwAK0pQgCFY00ra/PtvHNrokDgoZF7UcjqQTjLocwQYeEM0cmwzSigASSEF0aUEZABZExJR5JAzBChCjVsOO0rTCHTx1gRKQwBlU1Xq1H6AVyRDAhiA80ABtAC6JzsQ3uOCyyA0Wh0bxUASuwg4CJ+2H+10xKG2ID4rjQijIdjgOFJiROtkMlThiCQABkEOoMpo4DBbJBXOlMtkSYSCpQSuU7p0QI0Wm0OkEug5nEKkL96dhBsMhQB2bCTaazea1cYrdabPRLECY/aHPQ1Gk0oA===",
+    digs: 45,
+    held: {
+      copperOre: 20,
+      tinOre: 16,
+      ironOre: 12,
+      amberFossil: 1,
+      clayTablet: 2,
+      jadeBeetle: 2,
+      starIdol: 1,
+      moonMask: 1,
+    },
     mission: 3,
   },
 ];
@@ -190,6 +207,19 @@ describe("save", () => {
       const game = load(save.text);
 
       expect(selectOdds(game).map(({ digsSince }) => digsSince)).toEqual(selectOdds(newGame(1)).map(() => 0));
+    },
+  );
+
+  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version < 5))(
+    "loads a version $version save, from before the Collection Log, with every Find it holds discovered by no Dig",
+    (save) => {
+      const game = load(save.text);
+      const log = selectCollectionLog(game);
+
+      expect(log.entries.flatMap((entry) => (entry.discovered ? [entry.find] : [])).sort()).toEqual(
+        Object.keys(save.held).sort(),
+      );
+      expect(selectLastDig(game)?.firstDiscovery).toBe(false);
     },
   );
 

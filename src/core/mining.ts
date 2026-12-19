@@ -1,4 +1,5 @@
 import { countDig } from "./badLuckProtection";
+import { discover } from "./collectionLog";
 import type { Content } from "./content";
 import { FINDS, type FindId } from "./content/finds";
 import { MINING_EXPERIENCE } from "./content/miningExperience";
@@ -24,20 +25,25 @@ export function newMiningState(): MiningState {
   return { digs: 0, lastFind: null, experience: 0, depth: 0, deepest: 0 };
 }
 
-/** One Dig: rolls once for a Find from the table of the miner's layer and adds it to what the player holds. */
+/**
+ * One Dig: rolls once for a Find from the table of the miner's layer, adds it
+ * to what the player holds and, the first time, to the Collection Log.
+ */
 export function dig(game: GameState, content: Content): GameState {
   const random = stepRandom(game.random);
   const find = rollFind(currentLayer(game, content).table, randomValue(random), game.protection.digsSince);
+  const digs = game.mining.digs + 1;
   return {
     ...game,
     random,
     mining: {
       ...game.mining,
-      digs: game.mining.digs + 1,
+      digs,
       lastFind: find,
       experience: game.mining.experience + MINING_EXPERIENCE.perDig,
     },
     held: { ...game.held, [find]: (game.held[find] ?? 0) + 1 },
     protection: countDig(game.protection, FINDS[find].tier),
+    collectionLog: discover(game.collectionLog, find, digs),
   };
 }

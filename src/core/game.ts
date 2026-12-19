@@ -1,4 +1,5 @@
 import { newBadLuckProtectionState, type BadLuckProtectionState } from "./badLuckProtection";
+import { newCollectionLogState, type CollectionLogState } from "./collectionLog";
 import type { FindId } from "./content/finds";
 import { newMiningState, type MiningState } from "./mining";
 import { seedRandom, type RandomState } from "./random";
@@ -12,6 +13,7 @@ export interface GameState {
   readonly held: Readonly<Partial<Record<FindId, number>>>;
   readonly story: StoryState;
   readonly protection: BadLuckProtectionState;
+  readonly collectionLog: CollectionLogState;
 }
 
 export function newGame(seed: number): GameState {
@@ -21,5 +23,6 @@ export function newGame(seed: number): GameState {
     held: {},
     story: newStoryState(),
     protection: newBadLuckProtectionState(),
+    collectionLog: newCollectionLogState(),
   };
 }
