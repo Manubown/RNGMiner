@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createMiningScene } from "../scenes/mining";
 import { MiningPanel } from "./MiningPanel";
+import { MissionCard } from "./MissionCard";
 import { SceneCanvas } from "./SceneCanvas";
 
 export function App() {
@@ -8,7 +9,9 @@ export function App() {
 
   return (
     <main className="app">
-      <SceneCanvas scene={scene} />
+      <SceneCanvas scene={scene}>
+        <MissionCard />
+      </SceneCanvas>
       <MiningPanel />
     </main>
   );
