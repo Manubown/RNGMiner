@@ -3,7 +3,7 @@ import type { TrackId } from "../core";
 import { createFactoryScene } from "../scenes/factory";
 import { createMiningScene } from "../scenes/mining";
 import type { Scene } from "../scenes/scene";
-import { RecipeChoice } from "./FactoryPanel";
+import { FactoryInfo, RecipeChoice } from "./FactoryPanel";
 import { DigButton, MiningInfo } from "./MiningDock";
 
 /** What the interface shows of one Track besides its panels: its Scene, and the dock under it. */
@@ -19,5 +19,5 @@ export interface TrackDisplay {
 /** One entry per Track. A new Track needs an entry here, and its panels in `panels.ts`. */
 export const TRACK_DISPLAYS: { readonly [T in TrackId]: TrackDisplay } = {
   mining: { createScene: createMiningScene, Info: MiningInfo, Actions: DigButton },
-  factory: { createScene: createFactoryScene, Actions: RecipeChoice },
+  factory: { createScene: createFactoryScene, Info: FactoryInfo, Actions: RecipeChoice },
 };

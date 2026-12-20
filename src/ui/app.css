@@ -530,7 +530,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.layers {
+/* A list of choices in a panel, one per row: a layer to go to, something to unlock or raise. */
+.choices {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -539,7 +540,8 @@ body {
   list-style: none;
 }
 
-.layers button {
+.choices button,
+.choices .done {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -561,38 +563,56 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.layers button[aria-pressed="true"] {
+.choices .done {
+  box-sizing: border-box;
+  margin: 0;
+  border-color: transparent;
+  background: transparent;
+  cursor: default;
+}
+
+.choices button[aria-pressed="true"] {
   border-color: #e9c23f;
   background: #3a2e1f;
 }
 
-.layers small {
+.choices small {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   color: #a8957f;
   font-size: 0.72rem;
   font-weight: 400;
 }
 
-.layers .met {
+/* What a choice does, after its name. */
+.choices i {
+  margin-left: 6px;
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* An unlock: dashed until its every requirement is met, each met one marked; then one tap unlocks it. */
+.unlock .met {
   color: #6cc46f;
 }
 
-.layers .deeper:disabled {
+.choices .unlock:disabled {
   border-style: dashed;
   background: transparent;
   color: #8a7a68;
   cursor: default;
 }
 
-.layers .deeper:enabled,
-.layers .deeper:enabled small {
+.choices .unlock:enabled,
+.choices .unlock:enabled small,
+.choices .unlock:enabled .met {
   border-color: #e9c23f;
   background: #e9c23f;
   color: #2a1d0e;
 }
 
-.layers button:focus-visible {
+.choices button:focus-visible {
   outline: 3px solid #fff3b0;
   outline-offset: 2px;
 }
@@ -813,6 +833,102 @@ body {
 .recipes button:focus-visible {
   outline: 3px solid #fff3b0;
   outline-offset: 2px;
+}
+
+/* The recipes take a row of their own under the panels' buttons, which share the row above. */
+.dock .dock-actions:has(.recipes) {
+  flex-wrap: wrap;
+}
+
+.dock-actions .recipes {
+  flex-basis: 100%;
+}
+
+.dock-actions:has(.recipes) .opener {
+  flex: 1 1 auto;
+}
+
+/* A recipe above the chosen machine's tier waits for a higher tier. */
+.recipes button:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: #8a7a68;
+  cursor: default;
+}
+
+.recipes button:disabled .swatch {
+  opacity: 0.5;
+}
+
+/* Which machine the recipes are for: one tab per machine, with its lamp and the Part it makes. */
+.machine-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.machine-tabs li {
+  flex: 1;
+}
+
+.machine-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 2px solid #3a2c22;
+  border-radius: 10px;
+  background: #2c221b;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.machine-tabs button[aria-pressed="true"] {
+  border-color: #e9c23f;
+  background: #3a2e1f;
+}
+
+.machine-tabs button:focus-visible {
+  outline: 3px solid #fff3b0;
+  outline-offset: 2px;
+}
+
+.machine-tabs .swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* A machine's lamp, as the Scene lights it: green running, red starved, amber full, dark idle. */
+.lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4a4f55;
+}
+
+.lamp.running {
+  background: #6cc46f;
+  box-shadow: 0 0 6px #6cc46f;
+}
+
+.lamp.starved {
+  background: #e8604c;
+  box-shadow: 0 0 6px #e8604c;
+}
+
+.lamp.full {
+  background: #e8a84c;
+  box-shadow: 0 0 6px #e8a84c;
 }
 
 .dig {
@@ -1253,8 +1369,14 @@ body {
     flex-basis: 100%;
   }
 
+  /* Compact, so the panel above keeps its room. */
   .recipes {
     flex-direction: column;
+  }
+
+  .recipes button {
+    min-height: 40px;
+    padding: 4px 12px;
   }
 }
 

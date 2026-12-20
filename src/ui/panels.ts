@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import type { TrackId } from "../core";
 import { CollectionLogOpener } from "./CollectionLogOpener";
 import { CollectionLogPanel } from "./CollectionLogPanel";
-import { FactoryPanel } from "./FactoryPanel";
+import { FactoryPanel, MachinesPanel } from "./FactoryPanel";
 import { HeldFinds } from "./HeldFinds";
 import { HubPanel } from "./HubPanel";
 import { LayersPanel } from "./LayersPanel";
@@ -46,6 +46,7 @@ export const PANELS: readonly PanelDefinition[] = [
     Opener: CollectionLogOpener,
     Body: CollectionLogPanel,
   },
+  { id: "machines", title: "Machines", track: "factory", Body: MachinesPanel },
   { id: "factoryStock", title: "Ore & Parts", track: "factory", Body: FactoryPanel },
   { id: "save", title: "Save", track: null, Body: SavePanel },
 ];

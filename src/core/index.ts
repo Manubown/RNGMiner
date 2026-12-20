@@ -23,7 +23,7 @@ export {
   type TierLuck,
 } from "./selectors";
 export { selectCollectionLog, type CollectionLog, type CollectionLogEntry } from "./selectors";
-export { selectLayers, selectMiningLevel, type Layer, type RequirementStatus } from "./selectors";
+export { selectLayers, selectMiningLevel, type Layer, type RequirementStatus, type Unlock } from "./selectors";
 export {
   selectActiveMission,
   selectUnlockedSystems,
@@ -39,6 +39,7 @@ export {
   type FactoryRecipe,
   type HeldPart,
   type RecipeInput,
+  type StorageUpgrade,
   type TrackScene,
 } from "./selectors";
 export type { HubItem, HubStatus } from "./hub";

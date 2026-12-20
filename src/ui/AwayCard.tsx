@@ -22,13 +22,15 @@ export function AwayCard() {
   const away = useGameStore((store) => store.away);
   const dismiss = useGameStore((store) => store.dismissAway);
   if (!away) return null;
-  const { digs, miningLevels, finds, parts } = away.summary;
+  const { digs, miningLevels, factoryLevels, finds, parts } = away.summary;
 
   return (
     <button type="button" className="away" onClick={dismiss} aria-label="While you were away. Tap to close.">
       <span className="away-line">
-        Away {duration(away.ms)} · <b>{count.format(digs)}</b> Digs
+        Away {duration(away.ms)}
+        {digs > 0 && <> · <b>{count.format(digs)}</b> Digs</>}
         {miningLevels > 0 && <> · Mining level +{miningLevels}</>}
+        {factoryLevels > 0 && <> · Factory level +{factoryLevels}</>}
       </span>
       <span className="away-gains">
         {[...finds].reverse().map(({ find, name, tier, kind, gained, count: held, cap }) =>
@@ -45,10 +47,11 @@ export function AwayCard() {
             </span>
           ),
         )}
-        {parts.map(({ part, name, gained }) => (
+        {parts.map(({ part, name, gained, count: held, cap }) => (
           <span key={part}>
             <span className="swatch" style={{ background: PART_COLORS[part] }} />
             {name} <b>+{count.format(gained)}</b>
+            {cap !== null && held >= cap && <small> full</small>}
           </span>
         ))}
       </span>
