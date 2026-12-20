@@ -19,8 +19,11 @@ export interface Bonus {
   readonly perLevel: number;
 }
 
-/** Each Track's passive bonus. A new Track names its own here. */
+/**
+ * Each Track's passive bonus. A new Track names its own here. Speed is kept
+ * gentle: every Dig it adds is one more a long time away has to roll.
+ */
 export const BONUSES: { readonly [T in TrackId]: Bonus } = {
   mining: { kind: "storageCaps", perLevel: 5 },
-  factory: { kind: "speed", perLevel: 5 },
+  factory: { kind: "speed", perLevel: 3 },
 };
