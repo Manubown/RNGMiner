@@ -6,11 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Making Parts adds Factory experience, and the Factory level is shown
-- [ ] More machine slots can be unlocked, each running its own recipe
-- [ ] Some recipes take Parts as input, so recipes form chains (test: a two-step chain produces its final Part)
-- [ ] A machine of tier k makes Tier k Parts; raising a machine's tier is a player action with a stated cost
-- [ ] The Factory's Automation is unlocked by a milestone and built from Parts; once built, the Factory advances whichever Scene is in view and while the game is closed (test)
-- [ ] Parts have storage caps, and an upgrade raises a cap (test)
-- [ ] The Scene shows every machine and its state: running, idle, starved or full
-- [ ] Recipes, tiers and slots are content data
+- [x] Making Parts adds Factory experience, and the Factory level is shown
+- [x] More machine slots can be unlocked, each running its own recipe
+- [x] Some recipes take Parts as input, so recipes form chains (test: a two-step chain produces its final Part)
+- [x] A machine of tier k makes Tier k Parts; raising a machine's tier is a player action with a stated cost
+- [x] The Factory's Automation is unlocked by a milestone and built from Parts; once built, the Factory advances whichever Scene is in view and while the game is closed (test)
+- [x] Parts have storage caps, and an upgrade raises a cap (test)
+- [x] The Scene shows every machine and its state: running, idle, starved or full
+- [x] Recipes, tiers and slots are content data
