@@ -5,11 +5,11 @@ import type { StorageUpgradeDefinition } from "./content/factory";
 import type { Requirement } from "./content/requirements";
 import { FINDS } from "./content/finds";
 import { PARTS, type PartId } from "./content/parts";
-import type { ResourceId } from "./content/resources";
+import { RESOURCE_TRACKS, type ResourceId } from "./content/resources";
 import type { TrackId } from "./content/tracks";
 import type { GameState } from "./game";
 import { meetRequirements, requirementsMet } from "./requirements";
-import { isFind, resourceTrack } from "./resources";
+import { isFind } from "./resources";
 
 export interface AutomationState {
   /** The Automations the player has built. Building is the only way one gets here, and it stays for good. */
@@ -44,12 +44,12 @@ export function runningAutomationUnlocked(game: GameState, track: TrackId, conte
 export function storageCap(game: GameState, id: ResourceId, content: Content): number {
   if (isFind(id)) {
     if (!runningAutomationUnlocked(game, "mining", content)) return Infinity;
-    return withBonuses(game, "storageCaps", resourceTrack(id), content.storageCaps[FINDS[id].tier], content);
+    return withBonuses(game, "storageCaps", RESOURCE_TRACKS.find, content.storageCaps[FINDS[id].tier], content);
   }
   if (!runningAutomationUnlocked(game, "factory", content)) return Infinity;
   const { tier } = PARTS[id];
   // The content holds a cap for every machine tier, so for every Part.
-  let cap = withBonuses(game, "storageCaps", resourceTrack(id), content.partStorageCaps[tier - 1]!, content);
+  let cap = withBonuses(game, "storageCaps", RESOURCE_TRACKS.part, content.partStorageCaps[tier - 1]!, content);
   for (const upgrade of game.factory.storageUpgrades) {
     const definition = content.storageUpgrades[upgrade]!;
     if (definition.partTier === tier) cap += upgradeRaise(game, definition, content);
@@ -59,7 +59,7 @@ export function storageCap(game: GameState, id: ResourceId, content: Content): n
 
 /** How much a storage upgrade raises the storage cap of its Parts, with the bonuses that raise the Factory's storage caps. */
 export function upgradeRaise(game: GameState, upgrade: StorageUpgradeDefinition, content: Content): number {
-  return withBonuses(game, "storageCaps", "factory", upgrade.raise, content);
+  return withBonuses(game, "storageCaps", RESOURCE_TRACKS.part, upgrade.raise, content);
 }
 
 /** Whether the Automation that takes over a Track's chore is built, so the Track moves whichever Scene is in view. */
