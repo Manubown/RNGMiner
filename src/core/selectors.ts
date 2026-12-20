@@ -1,5 +1,7 @@
-import { automationUnlocked, canBuild, costOf, storageCap } from "./automation";
+import { automationUnlocked, canBuild, costOf, storageCap, upgradeRaise } from "./automation";
+import { bonusPercent, bonusText } from "./bonuses";
 import { CONTENT, type Content } from "./content";
+import type { BonusKind } from "./content/bonuses";
 import type { Character } from "./content/characters";
 import type { AutomationId } from "./content/automations";
 import { FIND_IDS, FINDS, type FindId } from "./content/finds";
@@ -8,12 +10,21 @@ import { RARITY_TIERS, type FindKind, type TierId } from "./content/rarityTiers"
 import type { Requirement } from "./content/requirements";
 import { TRACK_IDS, TRACKS, type TrackId } from "./content/tracks";
 import { contractGoal, contractReward } from "./contracts";
-import { inputsOf, knownUpgrades, machineStatus, nextSlot, nextTier, recipeOf, type MachineStatus } from "./factory";
+import {
+  inputsOf,
+  knownUpgrades,
+  machineStatus,
+  nextSlot,
+  nextTier,
+  recipeOf,
+  workTime,
+  type MachineStatus,
+} from "./factory";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
 import { reportTrack, type TrackReport } from "./hub";
 import { resourceKindText, unlockedFlows } from "./lookup";
-import { heldCount, resourceName, resourceOf, type Resource } from "./resources";
+import { heldCount, resourceName, resourceOf, resourceTrack, type Resource } from "./resources";
 import { canGoDeeper, currentLayer, knownLayers } from "./layers";
 import { factoryLevel, miningLevel, type TrackLevel } from "./levels";
 import { goalProgress, goalText, goalTrack, rewardText } from "./missions";
@@ -271,6 +282,39 @@ export function selectHub(game: GameState, content: Content = CONTENT): HubTrack
   return selectScenes(game).map((scene) => ({ ...scene, ...reportTrack(game, scene.track, content) }));
 }
 
+/** A Track's passive bonus to every other Track, as big as the Track's level makes it now. */
+export interface PassiveBonus {
+  /** The Track that gives it. */
+  readonly from: TrackId;
+  readonly kind: BonusKind;
+  readonly percent: number;
+  /** The bonus in a few words, such as "+10% storage caps". */
+  readonly text: string;
+}
+
+export interface TrackBonuses {
+  readonly track: TrackId;
+  /** The bonus it gives every other Track. */
+  readonly gives: PassiveBonus;
+  /** The bonus of every other Track that exists, each of which applies to it. */
+  readonly receives: readonly PassiveBonus[];
+}
+
+/** The passive bonuses of every Track that exists, in the order the Tracks unlock: the one each gives, and those it receives. */
+export function selectBonuses(game: GameState, content: Content = CONTENT): TrackBonuses[] {
+  const tracks = TRACK_IDS.filter((track) => trackUnlocked(game, track));
+  const bonuses = tracks.map((from): PassiveBonus => {
+    const { kind } = content.bonuses[from];
+    const percent = bonusPercent(game, from, content);
+    return { from, kind, percent, text: bonusText(kind, percent) };
+  });
+  return bonuses.map((gives) => ({
+    track: gives.from,
+    gives,
+    receives: bonuses.filter(({ from }) => from !== gives.from),
+  }));
+}
+
 /** A way a resource comes from or goes to, in the Track where it happens. */
 export interface ResourceLink {
   readonly track: TrackId;
@@ -370,10 +414,12 @@ export function selectFactory(game: GameState, content: Content = CONTENT): Fact
     level: factoryLevel(game.factory.experience),
     machines: game.factory.machines.map((machine) => {
       const tier = nextTier(game, machine, content);
+      const recipe = recipeOf(machine, content);
       return {
         recipe: machine.recipe,
         status: machineStatus(game, machine, content),
-        progress: machine.progress / (recipeOf(machine, content)?.ms ?? 1),
+        // A faster time may have caught up with the work done; the Part is made on the next step.
+        progress: recipe ? Math.min(1, machine.progress / workTime(game, recipe, content)) : 0,
         tier: machine.tier,
         nextTier: tier ? { tier: machine.tier + 1, ...unlockOf(game, tier.requirements) } : null,
       };
@@ -389,13 +435,14 @@ export function selectFactory(game: GameState, content: Content = CONTENT): Fact
           ? { kind: "find", find: input.id, tier: FINDS[input.id].tier, name: FINDS[input.id].name, count }
           : { kind: "part", part: input.id, tier: PARTS[input.id].tier, name: PARTS[input.id].name, count };
       }),
-      seconds: recipe.ms / 1000,
+      seconds: workTime(game, recipe, content) / 1000,
     })),
     nextSlot: slot ? unlockOf(game, slot.requirements) : null,
-    upgrades: knownUpgrades(game, content).map(([id, { name, partTier, raise, requirements }]) => {
+    upgrades: knownUpgrades(game, content).map(([id, upgrade]) => {
       const built = game.factory.storageUpgrades.includes(id);
-      const unlock = unlockOf(game, requirements);
-      return { id, name, partTier, raise, built, ...unlock, ready: !built && unlock.ready };
+      const unlock = unlockOf(game, upgrade.requirements);
+      const { name, partTier } = upgrade;
+      return { id, name, partTier, raise: upgradeRaise(game, upgrade, content), built, ...unlock, ready: !built && unlock.ready };
     }),
     partsMade: PART_IDS.reduce((sum, part) => sum + (game.factory.made[part] ?? 0), 0),
   };
@@ -428,6 +475,8 @@ export interface AutomationCost {
   readonly count: number;
   /** How many of the Part the player holds. */
   readonly held: number;
+  /** The Track that supplies the Part. */
+  readonly track: TrackId;
 }
 
 export interface Automation {
@@ -460,6 +509,7 @@ export function selectAutomations(game: GameState, content: Content = CONTENT): 
           name: PARTS[part].name,
           count,
           held: game.parts[part] ?? 0,
+          track: resourceTrack(part),
         })),
         built: game.automations.built.includes(id),
         buildable: canBuild(game, id, content),

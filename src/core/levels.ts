@@ -17,17 +17,29 @@ function experienceForLevel(curve: LevelCurve, level: number): number {
   return Math.round(curve.firstLevel * curve.growth ** (level - 1));
 }
 
+/**
+ * For each curve, the total experience at which each level is reached: level
+ * k at place k - 1. Levels are read on every step a bonus applies to, so the
+ * list is kept and only grown, never worked out again.
+ */
+const LEVEL_STARTS = new Map<LevelCurve, number[]>();
+
 /** The level that a total of experience has reached on a curve. */
 function levelOf(totalExperience: number, curve: LevelCurve): TrackLevel {
-  let level = 1;
-  let experience = totalExperience;
-  let nextLevelAt = experienceForLevel(curve, level);
-  while (experience >= nextLevelAt) {
-    experience -= nextLevelAt;
-    level += 1;
-    nextLevelAt = experienceForLevel(curve, level);
+  let starts = LEVEL_STARTS.get(curve);
+  if (!starts) LEVEL_STARTS.set(curve, (starts = [0]));
+  while (starts[starts.length - 1]! <= totalExperience) {
+    starts.push(starts[starts.length - 1]! + experienceForLevel(curve, starts.length));
   }
-  return { level, experience, nextLevelAt };
+  // The last start is above the total, so the level is the last one whose start is not.
+  let low = 0;
+  let high = starts.length - 1;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (starts[middle]! <= totalExperience) low = middle;
+    else high = middle;
+  }
+  return { level: low + 1, experience: totalExperience - starts[low]!, nextLevelAt: starts[high]! - starts[low]! };
 }
 
 /** The Mining level that a total of Mining experience has reached. */

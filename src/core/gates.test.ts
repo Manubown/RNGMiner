@@ -235,6 +235,17 @@ describe("a blocked unlock", () => {
       { kind: "spend", resource: "ironOre", count: 2, met: true, text: "2 Iron Ore", track: "mining" },
       { kind: "spend", resource: "tinPlate", count: 4, met: false, text: "4 Tin Plate", track: "factory" },
     ]);
+    expect(selectHub(game, content).find(({ track }) => track === "mining")!.items).toEqual([
+      {
+        status: "blocked",
+        text: CONTENT.layers[1]!.name,
+        missing: [
+          { text: "Mining level 2", track: "mining" },
+          { text: "Factory level 3", track: "factory" },
+          { text: "4 Tin Plate", track: "factory" },
+        ],
+      },
+    ]);
   });
 });
 

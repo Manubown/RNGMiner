@@ -20,7 +20,8 @@ import {
 /**
  * Content in which the first command unlocks the Factory and auto-dig and pays
  * 60 Copper Ore. A Copper Wire takes 1 Copper Ore and a second; auto-dig costs
- * 3 Copper Wire and Digs every second; no storage cap is reached.
+ * 3 Copper Wire and Digs every second, as no Track gives a passive bonus; no
+ * storage cap is reached.
  */
 const CONTENT_FOR_TEST: Content = {
   ...CONTENT,
@@ -34,6 +35,7 @@ const CONTENT_FOR_TEST: Content = {
   automations: { ...CONTENT.automations, autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 3 } } },
   autoDigMs: 1000,
   storageCaps: { common: 1e9, uncommon: 1e9, rare: 1e9, epic: 1e9 },
+  bonuses: { mining: { kind: "storageCaps", perLevel: 0 }, factory: { kind: "speed", perLevel: 0 } },
 };
 
 const SHOW_MINING: Command = { type: "showScene", track: "mining" };

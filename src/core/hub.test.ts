@@ -63,7 +63,9 @@ describe("the Hub", () => {
 
   it("shows Mining blocked by what the next layer needs, then ready once the miner can go deeper", () => {
     const game = newGame(1);
-    expect(itemsOf(game, "mining", twoLayers)).toEqual([{ status: "blocked", text: "Below needs Mining level 2" }]);
+    expect(itemsOf(game, "mining", twoLayers)).toEqual([
+      { status: "blocked", text: "Below", missing: [{ text: "Mining level 2", track: "mining" }] },
+    ]);
 
     const levelTwo = play(game, twoLayers, ...digs(10));
     expect(itemsOf(levelTwo, "mining", twoLayers)).toEqual([{ status: "ready", text: "Go deeper to Below" }]);
@@ -83,11 +85,14 @@ describe("the Hub", () => {
       recipes: { wire: { part: "copperWire", inputs: { copperOre: 2 }, ms: 1000 } },
       automations: { ...CONTENT.automations, autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 2 } } },
     };
-    const layerItem = { status: "blocked", text: "Below needs Mining level 2" };
+    const layerItem = { status: "blocked", text: "Below", missing: [{ text: "Mining level 2", track: "mining" }] };
     expect(itemsOf(newGame(1), "mining", content)).toEqual([layerItem]);
 
     const unlocked = play(newGame(1), content, { type: "showScene", track: "mining" });
-    expect(itemsOf(unlocked, "mining", content)).toEqual([layerItem, { status: "blocked", text: "Auto-dig needs 2 Copper Wire" }]);
+    expect(itemsOf(unlocked, "mining", content)).toEqual([
+      layerItem,
+      { status: "blocked", text: "Auto-dig", missing: [{ text: "2 Copper Wire", track: "factory" }] },
+    ]);
 
     const partsMade = advance(
       play(unlocked, content, { type: "assignRecipe", machine: 0, recipe: "wire" }, { type: "showScene", track: "factory" }),
@@ -119,7 +124,8 @@ describe("the Hub", () => {
     const unlocked = play(newGame(1), content, { type: "showScene", track: "mining" });
     expect(itemsOf(unlocked, "factory", content)).toContainEqual({
       status: "blocked",
-      text: "Machine slot 2 needs 2 Copper Wire",
+      text: "Machine slot 2",
+      missing: [{ text: "2 Copper Wire", track: "factory" }],
     });
 
     const wireMade = advance(

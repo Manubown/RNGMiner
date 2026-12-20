@@ -1,4 +1,4 @@
-import { automationUnlocked, canBuild } from "./automation";
+import { automationRequirements, automationUnlocked } from "./automation";
 import type { Content } from "./content";
 import type { AutomationId } from "./content/automations";
 import { PARTS } from "./content/parts";
@@ -8,7 +8,7 @@ import { knownUpgrades, machineStatus, nextSlot, nextTier, recipeOf } from "./fa
 import type { GameState } from "./game";
 import { nextLayer } from "./layers";
 import { factoryLevel, miningLevel } from "./levels";
-import { requirementMet, requirementsMet, requirementText } from "./requirements";
+import { requirementMet, requirementsMet, requirementText, requirementTrack } from "./requirements";
 import { countsText } from "./resources";
 import { trackAdvances } from "./time";
 
@@ -19,10 +19,19 @@ import { trackAdvances } from "./time";
  */
 export type HubStatus = "ready" | "running" | "blocked";
 
+/** A requirement not yet met, in a few words, and the Track that supplies it: the one to go to. */
+export interface MissingRequirement {
+  readonly text: string;
+  readonly track: TrackId;
+}
+
 /** One thing in a Track that is ready, running or blocked, in one short line. */
 export interface HubItem {
   readonly status: HubStatus;
+  /** The thing, or for an unlock that is blocked, what it is that needs `missing`. */
   readonly text: string;
+  /** For an unlock that is blocked: each of its requirements not yet met. */
+  readonly missing?: readonly MissingRequirement[];
 }
 
 /** What one Track tells the Hub. */
@@ -41,12 +50,15 @@ function reportMining(game: GameState, content: Content): TrackReport {
   return { level: miningLevel(game.mining.experience).level, items };
 }
 
-/** What the Hub shows of an unlock: ready once its every requirement is met, else blocked by those that are not. */
+/**
+ * What the Hub shows of an unlock: ready once its every requirement is met,
+ * else blocked by each that is not, with the Track that supplies it.
+ */
 function unlockItem(game: GameState, requirements: readonly Requirement[], ready: string, needing: string): HubItem {
   const missing = requirements.filter((requirement) => !requirementMet(game, requirement));
-  return missing.length === 0
-    ? { status: "ready", text: ready }
-    : { status: "blocked", text: `${needing} needs ${missing.map(requirementText).join(", ")}` };
+  if (missing.length === 0) return { status: "ready", text: ready };
+  const needs = missing.map((requirement) => ({ text: requirementText(requirement), track: requirementTrack(requirement) }));
+  return { status: "blocked", text: needing, missing: needs };
 }
 
 /**
@@ -101,9 +113,7 @@ function reportAutomations(game: GameState, track: TrackId, content: Content): H
     .map((id): HubItem => {
       const automation = content.automations[id];
       if (game.automations.built.includes(id)) return { status: "running", text: `${automation.name}: ${automation.chore}` };
-      return canBuild(game, id, content)
-        ? { status: "ready", text: `Build ${automation.name}` }
-        : { status: "blocked", text: `${automation.name} needs ${countsText(automation.cost)}` };
+      return unlockItem(game, automationRequirements(automation), `Build ${automation.name}`, automation.name);
     });
 }
 

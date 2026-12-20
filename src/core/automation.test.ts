@@ -23,7 +23,8 @@ import {
 /**
  * The shipped content with the test's own Story chain, a Factory recipe and an
  * auto-dig the test states: a Copper Wire from 1 Copper Ore each second, and
- * auto-dig built from 3 Copper Wire, making one Dig every second.
+ * auto-dig built from 3 Copper Wire, making one Dig every second, as no Track
+ * gives a passive bonus.
  */
 function withChain(storyChain: Content["storyChain"]): Content {
   return {
@@ -33,6 +34,7 @@ function withChain(storyChain: Content["storyChain"]): Content {
     automations: { ...CONTENT.automations, autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 3 } } },
     autoDigMs: 1000,
     storageCaps: NO_CAP_REACHED,
+    bonuses: { mining: { kind: "storageCaps", perLevel: 0 }, factory: { kind: "speed", perLevel: 0 } },
   };
 }
 
@@ -103,7 +105,7 @@ describe("auto-dig", () => {
         name: "Auto-dig",
         chore: expect.any(String),
         track: "mining",
-        cost: [{ part: "copperWire", name: "Copper Wire", count: 3, held: 5 }],
+        cost: [{ part: "copperWire", name: "Copper Wire", count: 3, held: 5, track: "factory" }],
         built: false,
         buildable: true,
       },

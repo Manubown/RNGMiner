@@ -51,3 +51,5 @@ export type { Resource } from "./resources";
 export { selectHub, selectLookups, type HubTrack, type Lookup, type ResourceLink } from "./selectors";
 export { selectContracts, type ActiveContract, type TrackContracts } from "./selectors";
 export { selectAutomations, type Automation, type AutomationCost } from "./selectors";
+export { selectBonuses, type PassiveBonus, type TrackBonuses } from "./selectors";
+export type { BonusKind } from "./content/bonuses";

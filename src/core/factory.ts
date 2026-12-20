@@ -1,4 +1,5 @@
 import { runningAutomationUnlocked, storageCap } from "./automation";
+import { withBonuses } from "./bonuses";
 import type { Content } from "./content";
 import type { MachineSlotDefinition, MachineTierDefinition, StorageUpgradeDefinition } from "./content/factory";
 import { PARTS, type PartId } from "./content/parts";
@@ -49,9 +50,23 @@ export function recipeOf(machine: MachineState, content: Content): Recipe | unde
   return machine.recipe === null ? undefined : content.recipes[machine.recipe];
 }
 
+/**
+ * How many milliseconds a machine works on each Part of a recipe: the
+ * recipe's time, with the bonuses that speed up the Factory's timed work. The
+ * Factory's own Parts never change it, so it holds through a step.
+ */
+export function workTime(game: GameState, recipe: Recipe, content: Content): number {
+  return withBonuses(game, "speed", "factory", recipe.ms, content);
+}
+
+/** Each recipe's inputs as a list, made once: machines read them on every step. */
+const INPUT_LISTS = new WeakMap<Recipe, readonly [ResourceId, number][]>();
+
 /** What each Part of a recipe uses up, as Find or Part and count. */
-export function inputsOf(recipe: Recipe): [ResourceId, number][] {
-  return Object.entries(recipe.inputs) as [ResourceId, number][];
+export function inputsOf(recipe: Recipe): readonly [ResourceId, number][] {
+  let inputs = INPUT_LISTS.get(recipe);
+  if (!inputs) INPUT_LISTS.set(recipe, (inputs = Object.entries(recipe.inputs) as [ResourceId, number][]));
+  return inputs;
 }
 
 function holdsInputs(game: GameState, recipe: Recipe): boolean {
@@ -162,11 +177,12 @@ export function stepFactory(game: GameState, ms: number, content: Content): Game
   game.factory.machines.forEach((machine, index) => {
     const recipe = recipeOf(machine, content);
     if (!recipe || machineStatus(game, machine, content) !== "running") return;
+    const time = workTime(game, recipe, content);
     const progress = machine.progress + ms;
-    if (progress < recipe.ms) {
+    if (progress < time) {
       game = withMachine(game, index, { ...machine, progress });
     } else {
-      game = makePart(withMachine(game, index, { ...machine, progress: progress - recipe.ms }), recipe);
+      game = makePart(withMachine(game, index, { ...machine, progress: progress - time }), recipe);
     }
   });
   return game;
@@ -177,7 +193,9 @@ export function nextPartIn(game: GameState, content: Content): number {
   let next = Infinity;
   for (const machine of game.factory.machines) {
     const recipe = recipeOf(machine, content);
-    if (recipe && machineStatus(game, machine, content) === "running") next = Math.min(next, recipe.ms - machine.progress);
+    if (recipe && machineStatus(game, machine, content) === "running") {
+      next = Math.min(next, workTime(game, recipe, content) - machine.progress);
+    }
   }
   return next;
 }

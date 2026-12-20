@@ -1,5 +1,6 @@
 import { runningAutomationBuilt, storageCap } from "./automation";
 import { countDig } from "./badLuckProtection";
+import { withBonuses } from "./bonuses";
 import { discover } from "./collectionLog";
 import type { Content } from "./content";
 import { FINDS, type FindId } from "./content/finds";
@@ -77,16 +78,30 @@ function makeDig(game: GameState, content: Content, automated: boolean): GameSta
   };
 }
 
-/** How many milliseconds auto-dig works before its next Dig; Infinity until it is built. */
+/**
+ * How many milliseconds auto-dig takes over each Dig: the content's time, with
+ * the bonuses that speed up Mining's timed work. Mining's own Digs never change
+ * it, so it holds through a step.
+ */
+function autoDigInterval(game: GameState, content: Content): number {
+  return withBonuses(game, "speed", "mining", content.autoDigMs, content);
+}
+
+/**
+ * How many milliseconds auto-dig works before its next Dig; Infinity until it
+ * is built. Not above zero when a faster interval has caught up with the work
+ * already done, so the next step makes the Dig.
+ */
 export function nextAutoDigIn(game: GameState, content: Content): number {
   if (!runningAutomationBuilt(game, "mining", content)) return Infinity;
-  return content.autoDigMs - game.mining.autoDigProgress;
+  return autoDigInterval(game, content) - game.mining.autoDigProgress;
 }
 
 /** One step of `ms` milliseconds: once auto-dig is built, it makes a Dig every time its interval is up. */
 export function stepMining(game: GameState, ms: number, content: Content): GameState {
   if (!runningAutomationBuilt(game, "mining", content)) return game;
+  const interval = autoDigInterval(game, content);
   let progress = game.mining.autoDigProgress + ms;
-  for (; progress >= content.autoDigMs; progress -= content.autoDigMs) game = makeDig(game, content, true);
+  for (; progress >= interval; progress -= interval) game = makeDig(game, content, true);
   return { ...game, mining: { ...game.mining, autoDigProgress: progress } };
 }

@@ -1,4 +1,5 @@
 import { AUTOMATIONS, type AutomationDefinition, type AutomationId } from "./automations";
+import { BONUSES, type Bonus } from "./bonuses";
 import { CHARACTERS, type Character } from "./characters";
 import { CONTRACT_POOLS, type Contract } from "./contracts";
 import {
@@ -51,6 +52,8 @@ export interface Content {
   readonly contracts: Readonly<Record<TrackId, Readonly<Record<string, Contract>>>>;
   /** Each Track's character, who hands out its Missions. */
   readonly characters: Readonly<Record<TrackId, Character>>;
+  /** Each Track's passive bonus to every other Track. */
+  readonly bonuses: Readonly<Record<TrackId, Bonus>>;
 }
 
 /** The content the game ships with. */
@@ -68,4 +71,5 @@ export const CONTENT: Content = {
   storageUpgrades: STORAGE_UPGRADES,
   contracts: CONTRACT_POOLS,
   characters: CHARACTERS,
+  bonuses: BONUSES,
 };
