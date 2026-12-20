@@ -37,11 +37,15 @@ describe("seeded generator", () => {
 
   it("spreads rolls evenly over [0, 1)", () => {
     const buckets = new Array<number>(10).fill(0);
+    let lowest = Infinity;
+    let highest = -Infinity;
     for (const roll of rolls(7, 100_000)) {
-      expect(roll).toBeGreaterThanOrEqual(0);
-      expect(roll).toBeLessThan(1);
+      lowest = Math.min(lowest, roll);
+      highest = Math.max(highest, roll);
       buckets[Math.floor(roll * 10)]!++;
     }
+    expect(lowest).toBeGreaterThanOrEqual(0);
+    expect(highest).toBeLessThan(1);
     for (const count of buckets) {
       expect(count).toBeGreaterThan(9_500);
       expect(count).toBeLessThan(10_500);

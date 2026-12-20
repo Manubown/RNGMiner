@@ -13,7 +13,7 @@ An idle-first incremental mining game for the browser. The plan lives in `.scrat
 - `src/ui`: React panels and the store.
 - `src/scenes`: Canvas 2D drawing, one Scene per Track.
 
-Tests live beside the code as `*.test.ts` and attach only to the core's public interface.
+Tests live beside the code as `*.test.ts` and attach only to the core's public interface. A test that measures wall-clock time is named `*.timing.test.ts`; those run on their own after the rest, so nothing competes with them.
 
 ## Agent skills
 
