@@ -79,7 +79,7 @@ export function RecipeChoice() {
             <small>
               {recipe.tier > machine.tier
                 ? `Needs a tier ${recipe.tier} machine`
-                : `${recipe.inputs.map(({ count, name }) => `${count} ${name}`).join(" + ")} · ${recipe.seconds}s`}
+                : `${recipe.inputs.map(({ count, name }) => `${count} ${name}`).join(" + ")} · ${Math.round(recipe.seconds * 10) / 10}s`}
             </small>
           </button>
         </li>

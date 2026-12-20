@@ -1,10 +1,13 @@
 import { selectAutomations, type TrackId } from "../core";
 import { PART_COLORS } from "../scenes/palette";
+import { RequirementLink } from "./RequirementLink";
 import { useGame, useGameStore } from "./store";
 
 /**
  * In a Track's panel: each unlocked Automation that takes over its chore. One
- * tap builds it once the Parts it costs are held; once built it says what it does.
+ * tap builds it once the Parts it costs are held, and until then each Part
+ * short is one tap from the Scene of the Track that supplies it; once built it
+ * says what it does.
  */
 export function Automations({ track }: { track: TrackId }) {
   const automations = useGame(selectAutomations).filter((automation) => automation.track === track);
@@ -20,22 +23,33 @@ export function Automations({ track }: { track: TrackId }) {
               <span className="automation-lamp" aria-hidden="true" />
               <b>{name}</b> {chore}
             </p>
-          ) : (
-            <button
-              type="button"
-              disabled={!buildable}
-              onClick={() => send({ type: "buildAutomation", automation: id })}
-            >
+          ) : buildable ? (
+            <button type="button" onClick={() => send({ type: "buildAutomation", automation: id })}>
               <b>Build {name}</b>
               <small>
-                {cost.map(({ part, name: partName, count, held }) => (
+                {cost.map(({ part, name: partName, count }) => (
                   <span key={part}>
                     <span className="swatch" style={{ background: PART_COLORS[part] }} />
-                    {Math.min(held, count)}/{count} {partName}
+                    {count}/{count} {partName}
                   </span>
                 ))}
               </small>
             </button>
+          ) : (
+            <div className="automation-blocked">
+              <b>Build {name}</b>
+              <span className="needs">
+                {cost.map(({ part, name: partName, count, held, track: from }) =>
+                  held >= count ? (
+                    <span key={part} className="need met">
+                      {count}/{count} {partName}
+                    </span>
+                  ) : (
+                    <RequirementLink key={part} text={`${held}/${count} ${partName}`} track={from} />
+                  ),
+                )}
+              </span>
+            </div>
           )}
         </li>
       ))}

@@ -1,19 +1,25 @@
 import { selectActiveMission, type ActiveMission } from "../core";
 import { CharacterFace } from "./CharacterFace";
+import { MissingRequirements } from "./RequirementLink";
 import { useGame } from "./store";
 
 /**
  * A Mission's goal, progress and reward, a Story Mission's or a Contract's,
  * in at most two lines and a bar. Given the `giver`, the second line names
- * the character who hands it out.
+ * the character who hands it out. While a Story Mission's Gate has
+ * requirements not met, the second line names those instead, each one tap
+ * from the Scene of the Track that supplies it; `onShow` runs then too.
  */
 export function MissionProgress({
   mission,
   giver,
+  onShow,
 }: {
-  mission: Pick<ActiveMission, "goal" | "progress" | "target" | "reward">;
+  mission: Pick<ActiveMission, "goal" | "progress" | "target" | "reward"> & Partial<Pick<ActiveMission, "requirements">>;
   giver?: Pick<ActiveMission, "track" | "character">;
+  onShow?: () => void;
 }) {
+  const missing = mission.requirements?.filter(({ met }) => !met) ?? [];
   return (
     <>
       <p className="mission-goal">
@@ -25,7 +31,11 @@ export function MissionProgress({
       <div className="mission-bar">
         <div style={{ width: `${(100 * mission.progress) / mission.target}%` }} />
       </div>
-      {giver ? (
+      {missing.length > 0 ? (
+        <p className="mission-reward mission-needs">
+          Also needs <MissingRequirements missing={missing} onShow={onShow} />
+        </p>
+      ) : giver ? (
         <p className="mission-reward">
           <CharacterFace track={giver.track} character={giver.character} />
           {mission.reward ? `${giver.character.name} pays ${mission.reward}` : `From ${giver.character.name}`}

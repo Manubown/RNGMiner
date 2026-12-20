@@ -11,6 +11,7 @@ import {
   selectHeld,
   selectHub,
   selectLayers,
+  selectLookups,
   selectParts,
   selectUnlockedSystems,
   type Command,
@@ -246,6 +247,11 @@ describe("a blocked unlock", () => {
         ],
       },
     ]);
+    const tinPlate = selectLookups(game, content).find(({ resource }) => resource.id === "tinPlate");
+    expect(tinPlate?.usedFor).toContainEqual({
+      track: "mining",
+      text: `Go deeper to ${CONTENT.layers[1]!.name} with 2 Iron Ore, 4 Tin Plate`,
+    });
   });
 });
 

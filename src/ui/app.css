@@ -168,7 +168,8 @@ body {
 .chip:focus-visible,
 .close:focus-visible,
 .hub-tracks button:focus-visible,
-.links button:focus-visible {
+.links button:focus-visible,
+.need:focus-visible {
   outline: 3px solid #fff3b0;
   outline-offset: 1px;
 }
@@ -225,6 +226,17 @@ body {
 .mission-reward {
   font-size: 0.8rem;
   color: #a8957f;
+}
+
+/* A Story Mission held by its Gate: each requirement not met, one tap from its Track's Scene. */
+.mission-needs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mission .need {
+  pointer-events: auto;
 }
 
 @keyframes mission-in {
@@ -530,6 +542,21 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Under the Scene: the passive bonus the Track gives every other Track, and each it gets. */
+.bonuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 0;
+  font-size: 0.75rem;
+  color: #a8957f;
+}
+
+.bonuses b {
+  color: #6cc46f;
+  font-weight: 600;
+}
+
 /* A list of choices in a panel, one per row: a layer to go to, something to unlock or raise. */
 .choices {
   display: flex;
@@ -540,7 +567,8 @@ body {
   list-style: none;
 }
 
-.choices button,
+.choices > li > button,
+.choices .unlock > button,
 .choices .done {
   display: flex;
   flex-direction: column;
@@ -576,7 +604,7 @@ body {
   background: #3a2e1f;
 }
 
-.choices small {
+.choices button > small {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;
@@ -592,24 +620,80 @@ body {
   font-weight: 400;
 }
 
-/* An unlock: dashed until its every requirement is met, each met one marked; then one tap unlocks it. */
+/*
+ * An unlock: dashed until its every requirement is met, each met one marked,
+ * each one not met under it; then one tap unlocks it.
+ */
+.unlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .unlock .met {
   color: #6cc46f;
 }
 
-.choices .unlock:disabled {
+.choices .unlock > button:disabled {
   border-style: dashed;
   background: transparent;
   color: #8a7a68;
   cursor: default;
 }
 
-.choices .unlock:enabled,
-.choices .unlock:enabled small,
-.choices .unlock:enabled .met {
+.choices .unlock > button:enabled,
+.choices .unlock > button:enabled small,
+.choices .unlock > button:enabled .met {
   border-color: #e9c23f;
   background: #e9c23f;
   color: #2a1d0e;
+}
+
+.unlock > .needs {
+  padding-left: 12px;
+}
+
+/* Requirements not yet met, each with the Track that supplies it; one tap shows that Track's Scene. */
+.needs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.need {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 28px;
+  box-sizing: border-box;
+  padding: 3px 8px;
+  border: 1px solid #5e2a22;
+  border-radius: 7px;
+  background: #2b1d18;
+  color: #f1e6d6;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.need small {
+  color: #e9c23f;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+button.need {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.need.met {
+  border-color: #2f5a31;
+  background: transparent;
+  color: #6cc46f;
 }
 
 .choices button:focus-visible {
@@ -627,7 +711,7 @@ body {
   list-style: none;
 }
 
-.automations button {
+.automations > li > button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -647,20 +731,28 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.automations button:disabled {
-  border-style: dashed;
-  border-color: #6a5640;
-  background: transparent;
+/* An Automation whose Parts are not all held: each Part short is one tap from the Track that makes it. */
+.automation-blocked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border: 2px dashed #6a5640;
+  border-radius: 10px;
   color: #a8957f;
-  cursor: default;
+  font-size: 0.9rem;
 }
 
-.automations button:focus-visible {
+.automations > li > button:focus-visible {
   outline: 3px solid #fff3b0;
   outline-offset: 2px;
 }
 
-.automations small {
+.automations button > small {
   display: flex;
   gap: 10px;
   font-size: 0.8rem;
@@ -968,33 +1060,38 @@ body {
   list-style: none;
 }
 
-.hub-tracks button {
+/* Each Track a card: its name and level one tap from its Scene, then what is ready, running or blocked. */
+.hub-tracks > li {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 12px;
+  padding: 0 12px 8px;
   border: 2px solid #3a2c22;
   border-radius: 10px;
   background: #2c221b;
+}
+
+.hub-tracks > li[aria-current="true"] {
+  border-color: #e9c23f;
+}
+
+.hub-tracks > li > button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0 -12px;
+  padding: 8px 12px 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-}
-
-.hub-tracks button[aria-current="true"] {
-  border-color: #e9c23f;
-}
-
-.hub-track {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 .hub-level {
@@ -1007,8 +1104,13 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
   font-size: 0.85rem;
   color: #d8cab6;
+}
+
+.hub-item .needs {
+  margin-left: 2px;
 }
 
 .hub-item .status {
