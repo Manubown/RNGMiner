@@ -384,8 +384,8 @@ export function selectFactory(game: GameState, content: Content = CONTENT): Fact
       part: recipe.part,
       name: PARTS[recipe.part].name,
       tier: PARTS[recipe.part].tier,
-      inputs: inputsOf(recipe).map(([id, count]): RecipeInput => {
-        const input = resourceOf(id);
+      inputs: inputsOf(recipe).map(([resource, count]): RecipeInput => {
+        const input = resourceOf(resource);
         return input.kind === "find"
           ? { kind: "find", find: input.id, tier: FINDS[input.id].tier, name: FINDS[input.id].name, count }
           : { kind: "part", part: input.id, tier: PARTS[input.id].tier, name: PARTS[input.id].name, count };
