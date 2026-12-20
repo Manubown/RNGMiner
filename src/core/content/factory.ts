@@ -5,7 +5,11 @@ export interface MachineSlotDefinition {
   readonly requirements: readonly Requirement[];
 }
 
-/** A machine tier: what raising a machine to it needs. A machine of tier k makes Parts of Tier k and below. */
+/**
+ * A machine tier: what raising a machine to it needs, the Factory's Gate. A
+ * machine of tier k makes Parts of Tier k and below. Every tier above the
+ * first needs Ore that only a deeper layer holds.
+ */
 export interface MachineTierDefinition {
   readonly requirements: readonly Requirement[];
 }
@@ -15,16 +19,18 @@ export const MACHINE_TIERS: readonly MachineTierDefinition[] = [
   { requirements: [] },
   {
     requirements: [
-      { kind: "factoryLevel", level: 3 },
+      { kind: "level", track: "factory", level: 3 },
       { kind: "spend", resource: "copperWire", count: 15 },
       { kind: "spend", resource: "tinPlate", count: 10 },
+      { kind: "spend", resource: "leadOre", count: 20 },
     ],
   },
   {
     requirements: [
-      { kind: "factoryLevel", level: 6 },
+      { kind: "level", track: "factory", level: 6 },
       { kind: "spend", resource: "bronzeGear", count: 10 },
       { kind: "spend", resource: "ironFrame", count: 6 },
+      { kind: "spend", resource: "cobaltOre", count: 20 },
     ],
   },
 ];
@@ -47,7 +53,7 @@ export const STORAGE_UPGRADES: Readonly<Record<string, StorageUpgradeDefinition>
     partTier: 1,
     raise: 150,
     requirements: [
-      { kind: "factoryLevel", level: 3 },
+      { kind: "level", track: "factory", level: 3 },
       { kind: "spend", resource: "copperWire", count: 30 },
       { kind: "spend", resource: "tinOre", count: 50 },
     ],
@@ -57,7 +63,7 @@ export const STORAGE_UPGRADES: Readonly<Record<string, StorageUpgradeDefinition>
     partTier: 2,
     raise: 40,
     requirements: [
-      { kind: "factoryLevel", level: 6 },
+      { kind: "level", track: "factory", level: 6 },
       { kind: "spend", resource: "bronzeGear", count: 20 },
       { kind: "spend", resource: "ironOre", count: 40 },
     ],
@@ -67,7 +73,7 @@ export const STORAGE_UPGRADES: Readonly<Record<string, StorageUpgradeDefinition>
     partTier: 1,
     raise: 250,
     requirements: [
-      { kind: "factoryLevel", level: 8 },
+      { kind: "level", track: "factory", level: 8 },
       { kind: "spend", resource: "ironFrame", count: 15 },
       { kind: "spend", resource: "copperOre", count: 200 },
     ],
@@ -77,7 +83,7 @@ export const STORAGE_UPGRADES: Readonly<Record<string, StorageUpgradeDefinition>
     partTier: 3,
     raise: 15,
     requirements: [
-      { kind: "factoryLevel", level: 9 },
+      { kind: "level", track: "factory", level: 9 },
       { kind: "spend", resource: "clockwork", count: 10 },
       { kind: "spend", resource: "silverOre", count: 30 },
     ],
@@ -89,21 +95,24 @@ export const MACHINE_SLOTS: readonly MachineSlotDefinition[] = [
   { requirements: [] },
   {
     requirements: [
-      { kind: "factoryLevel", level: 2 },
+      { kind: "level", track: "factory", level: 2 },
       { kind: "spend", resource: "copperWire", count: 10 },
+      { kind: "spend", resource: "tinOre", count: 20 },
     ],
   },
   {
     requirements: [
-      { kind: "factoryLevel", level: 4 },
+      { kind: "level", track: "factory", level: 4 },
       { kind: "spend", resource: "tinPlate", count: 20 },
+      { kind: "spend", resource: "ironOre", count: 15 },
     ],
   },
   {
     requirements: [
-      { kind: "factoryLevel", level: 7 },
+      { kind: "level", track: "factory", level: 7 },
       { kind: "spend", resource: "copperWire", count: 40 },
       { kind: "spend", resource: "tinPlate", count: 30 },
+      { kind: "spend", resource: "leadOre", count: 40 },
     ],
   },
 ];

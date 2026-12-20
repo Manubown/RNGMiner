@@ -1,11 +1,11 @@
 import { runningAutomationUnlocked, storageCap } from "./automation";
 import type { Content } from "./content";
-import type { MachineSlotDefinition, MachineTierDefinition } from "./content/factory";
+import type { MachineSlotDefinition, MachineTierDefinition, StorageUpgradeDefinition } from "./content/factory";
 import { PARTS, type PartId } from "./content/parts";
 import type { Recipe } from "./content/recipes";
 import type { ResourceId } from "./content/resources";
 import type { GameState } from "./game";
-import { meetRequirements } from "./requirements";
+import { meetRequirements, unlockOffered } from "./requirements";
 import { changeHeld, heldCount } from "./resources";
 import { trackUnlocked } from "./tracks";
 
@@ -78,10 +78,14 @@ export function assignRecipe(game: GameState, machine: number, recipe: string, c
   return withMachine(game, machine, { ...current, recipe, progress: 0 });
 }
 
-/** The tier a machine can be raised to next, or undefined at the highest tier. */
-export function nextTier(machine: MachineState, content: Content): MachineTierDefinition | undefined {
+/**
+ * The tier a machine can be raised to next, or undefined at the highest tier
+ * and while the next one needs a Track not yet unlocked.
+ */
+export function nextTier(game: GameState, machine: MachineState, content: Content): MachineTierDefinition | undefined {
   // Tier k is at place k - 1, so the tier after it is at place k.
-  return content.machineTiers[machine.tier];
+  const tier = content.machineTiers[machine.tier];
+  return tier && unlockOffered(game, tier.requirements) ? tier : undefined;
 }
 
 /**
@@ -91,15 +95,19 @@ export function nextTier(machine: MachineState, content: Content): MachineTierDe
  */
 export function raiseTier(game: GameState, machine: number, content: Content): GameState {
   const current = game.factory.machines[machine];
-  const tier = current && nextTier(current, content);
+  const tier = current && nextTier(game, current, content);
   if (!trackUnlocked(game, "factory") || !current || !tier) return game;
   const paid = meetRequirements(game, tier.requirements);
   return paid ? withMachine(paid, machine, { ...current, tier: current.tier + 1 }) : game;
 }
 
-/** The machine slot the player can unlock next, or undefined once every slot is unlocked. */
+/**
+ * The machine slot the player can unlock next, or undefined once every slot is
+ * unlocked and while the next one needs a Track not yet unlocked.
+ */
 export function nextSlot(game: GameState, content: Content): MachineSlotDefinition | undefined {
-  return content.machineSlots[game.factory.machines.length];
+  const slot = content.machineSlots[game.factory.machines.length];
+  return slot && unlockOffered(game, slot.requirements) ? slot : undefined;
 }
 
 /**
@@ -117,6 +125,18 @@ export function unlockSlot(game: GameState, content: Content): GameState {
 /** Whether the storage upgrades are offered: once Part storage caps apply, which upgrades raise. */
 export function storageUpgradesOffered(game: GameState, content: Content): boolean {
   return runningAutomationUnlocked(game, "factory", content);
+}
+
+/**
+ * Every storage upgrade the player knows of, by id, in the order they are
+ * offered: none until storage upgrades are offered, then each one built and
+ * each that needs only Tracks that exist.
+ */
+export function knownUpgrades(game: GameState, content: Content): [string, StorageUpgradeDefinition][] {
+  if (!storageUpgradesOffered(game, content)) return [];
+  return Object.entries(content.storageUpgrades).filter(
+    ([id, { requirements }]) => game.factory.storageUpgrades.includes(id) || unlockOffered(game, requirements),
+  );
 }
 
 /**

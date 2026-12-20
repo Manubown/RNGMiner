@@ -6,9 +6,10 @@ import { PARTS } from "./content/parts";
 import { RARITY_TIERS } from "./content/rarityTiers";
 import type { TrackId } from "./content/tracks";
 import type { Requirement } from "./content/requirements";
-import { inputsOf, nextSlot, storageUpgradesOffered } from "./factory";
+import { inputsOf, knownUpgrades, nextSlot } from "./factory";
 import type { GameState } from "./game";
-import { requirementText } from "./requirements";
+import { nextLayer } from "./layers";
+import { requirementText, unlockOffered } from "./requirements";
 import { countsText, resourceOf, type Resource } from "./resources";
 import { trackUnlocked } from "./tracks";
 
@@ -56,30 +57,33 @@ const automationFlows: FlowRule = (game, content) =>
     });
 
 /**
- * Unlocking the next machine slot, raising a machine to a tier above its own
- * and building a storage upgrade on offer each use up what they spend.
- * `action` names one with the word before what it spends.
+ * Going deeper into the next layer, unlocking the next machine slot, raising a
+ * machine to a tier above its own and building a storage upgrade on offer
+ * each use up what they spend, in the Track whose unlock it is. `action`
+ * names one with the word before what it spends.
  */
-const factoryUnlockFlows: FlowRule = (game, content) => {
-  const unlocks: { action: string; requirements: readonly Requirement[] }[] = [];
+const unlockFlows: FlowRule = (game, content) => {
+  const unlocks: { track: TrackId; action: string; requirements: readonly Requirement[] }[] = [];
+  const layer = nextLayer(game, content);
+  if (layer) unlocks.push({ track: "mining", action: `Go deeper to ${layer.name} with`, ...layer });
   const slot = nextSlot(game, content);
-  if (slot) unlocks.push({ action: `Unlock machine slot ${game.factory.machines.length + 1} with`, ...slot });
+  if (slot) unlocks.push({ track: "factory", action: `Unlock machine slot ${game.factory.machines.length + 1} with`, ...slot });
   const tiers = new Set(game.factory.machines.map((machine) => machine.tier + 1));
   for (const tier of [...tiers].sort((a, b) => a - b)) {
     const definition = content.machineTiers[tier - 1];
-    if (definition) unlocks.push({ action: `Raise a machine to tier ${tier} with`, ...definition });
-  }
-  if (storageUpgradesOffered(game, content)) {
-    for (const [id, { name, requirements }] of Object.entries(content.storageUpgrades)) {
-      if (!game.factory.storageUpgrades.includes(id)) unlocks.push({ action: `Build ${name} from`, requirements });
+    if (definition && unlockOffered(game, definition.requirements)) {
+      unlocks.push({ track: "factory", action: `Raise a machine to tier ${tier} with`, ...definition });
     }
   }
-  return unlocks.flatMap(({ action, requirements }): Flow[] => {
+  for (const [id, { name, requirements }] of knownUpgrades(game, content)) {
+    if (!game.factory.storageUpgrades.includes(id)) unlocks.push({ track: "factory", action: `Build ${name} from`, requirements });
+  }
+  return unlocks.flatMap(({ track, action, requirements }): Flow[] => {
     const spends = requirements.filter((requirement) => requirement.kind === "spend");
     if (spends.length === 0) return [];
     return [
       {
-        track: "factory",
+        track,
         text: `${action} ${spends.map(requirementText).join(", ")}`,
         takes: spends.map(({ resource }) => resourceOf(resource)),
         gives: [],
@@ -92,7 +96,7 @@ const factoryUnlockFlows: FlowRule = (game, content) => {
  * One rule per kind of content that turns resources into others. A new kind
  * joins the lookup by adding its rule here; its Track's unlock is checked for it.
  */
-const FLOW_RULES: readonly FlowRule[] = [layerFlows, recipeFlows, automationFlows, factoryUnlockFlows];
+const FLOW_RULES: readonly FlowRule[] = [layerFlows, recipeFlows, automationFlows, unlockFlows];
 
 /** Every flow the player has unlocked: in a Track that exists for them, and within what they have reached. */
 export function unlockedFlows(game: GameState, content: Content): Flow[] {

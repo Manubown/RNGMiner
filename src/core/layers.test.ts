@@ -19,7 +19,7 @@ const content: Content = {
     CONTENT.layers[0]!,
     {
       name: "Test Vault",
-      requirements: [{ kind: "miningLevel", level: 2 }],
+      requirements: [{ kind: "level", track: "mining", level: 2 }],
       table: { weights: { common: 0, uncommon: 0, rare: 0, epic: 1 }, finds: ["starIdol"] },
     },
   ],
@@ -57,7 +57,7 @@ describe("depth layers, with a layer added in the test", () => {
       reached: false,
       current: false,
       ready: false,
-      requirements: [{ kind: "miningLevel", level: 2, met: false, text: "Mining level 2" }],
+      requirements: [{ kind: "level", track: "mining", level: 2, met: false, text: "Mining level 2" }],
     });
   });
 
@@ -70,7 +70,7 @@ describe("depth layers, with a layer added in the test", () => {
     expect(selectLayers(game, content)[1]).toMatchObject({
       reached: false,
       ready: true,
-      requirements: [{ kind: "miningLevel", level: 2, met: true, text: "Mining level 2" }],
+      requirements: [{ kind: "level", track: "mining", level: 2, met: true, text: "Mining level 2" }],
     });
 
     game = applyCommand(game, { type: "goDeeper" }, content);
@@ -112,26 +112,34 @@ describe("depth layers, with a layer added in the test", () => {
 });
 
 describe("the game's layers", () => {
-  it("are each reached by Digging, and each deeper one shows a requirement first and brings other odds and other Finds", () => {
-    let game = newGame(8);
-    const layers = selectLayers(game);
-    expect(layers.length).toBeGreaterThan(1);
+  it("each show a requirement before they are reached, and each deeper one brings other odds and other Finds", () => {
+    // The Factory exists from the first command, so every layer is shown; then going deeper is made free to compare them.
+    const shown: Content = {
+      ...CONTENT,
+      storyChain: [
+        { goal: { kind: "dig", count: 0 }, reward: { finds: {} }, unlocks: ["factory"] },
+        { goal: { kind: "dig", count: 1_000_000 }, reward: { finds: {} } },
+      ],
+    };
+    const free: Content = { ...shown, layers: CONTENT.layers.map((layer) => ({ ...layer, requirements: [] })) };
+    let game = applyCommand(newGame(8), { type: "showScene", track: "mining" }, shown);
+    const layers = selectLayers(game, shown);
+    expect(layers.length).toBe(CONTENT.layers.length);
     expect(layers[0]!.requirements).toEqual([]);
+    for (const layer of layers.slice(1)) {
+      expect(layer).toMatchObject({ reached: false, ready: false });
+      expect(layer.requirements.length).toBeGreaterThan(0);
+    }
 
     for (const layer of layers.slice(1)) {
-      expect(layer.requirements.length).toBeGreaterThan(0);
-      const oddsAbove = selectOdds(game);
-      const findsAbove = new Set(findsOfDigs(game, 2_000, CONTENT));
+      const oddsAbove = selectOdds(game, free);
+      const findsAbove = new Set(findsOfDigs(game, 2_000, free));
 
-      for (let digs = 0; !selectLayers(game)[layer.depth]!.ready; digs++) {
-        expect(digs).toBeLessThan(10_000);
-        game = applyCommand(game, { type: "dig" });
-      }
-      game = applyCommand(game, { type: "goDeeper" });
+      game = applyCommand(game, { type: "goDeeper" }, free);
 
-      expect(selectLayers(game)[layer.depth]).toMatchObject({ reached: true, current: true });
-      expect(selectOdds(game)).not.toEqual(oddsAbove);
-      expect(findsOfDigs(game, 2_000, CONTENT).some((find) => !findsAbove.has(find))).toBe(true);
+      expect(selectLayers(game, free)[layer.depth]).toMatchObject({ reached: true, current: true });
+      expect(selectOdds(game, free)).not.toEqual(oddsAbove);
+      expect(findsOfDigs(game, 2_000, free).some((find) => !findsAbove.has(find))).toBe(true);
     }
   });
 });

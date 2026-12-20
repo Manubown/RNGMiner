@@ -8,24 +8,16 @@ import { RARITY_TIERS, type FindKind, type TierId } from "./content/rarityTiers"
 import type { Requirement } from "./content/requirements";
 import { TRACK_IDS, TRACKS, type TrackId } from "./content/tracks";
 import { contractGoal, contractReward } from "./contracts";
-import {
-  inputsOf,
-  machineStatus,
-  nextSlot,
-  nextTier,
-  recipeOf,
-  storageUpgradesOffered,
-  type MachineStatus,
-} from "./factory";
+import { inputsOf, knownUpgrades, machineStatus, nextSlot, nextTier, recipeOf, type MachineStatus } from "./factory";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
 import { reportTrack, type TrackReport } from "./hub";
 import { resourceKindText, unlockedFlows } from "./lookup";
 import { heldCount, resourceName, resourceOf, type Resource } from "./resources";
-import { canGoDeeper, currentLayer } from "./layers";
+import { canGoDeeper, currentLayer, knownLayers } from "./layers";
 import { factoryLevel, miningLevel, type TrackLevel } from "./levels";
 import { goalProgress, goalText, goalTrack, rewardText } from "./missions";
-import { requirementMet, requirementText } from "./requirements";
+import { requirementMet, requirementText, requirementTrack } from "./requirements";
 import { trackUnlocked } from "./tracks";
 
 /** A rarity tier as the player sees it: its odds, its ceiling and how close it is. */
@@ -150,14 +142,15 @@ export function selectMiningLevel(game: GameState): TrackLevel {
   return miningLevel(game.mining.experience);
 }
 
-/** A requirement, whether it is met, and what it asks for in a few words. */
-export type RequirementStatus = Requirement & { readonly met: boolean; readonly text: string };
+/** A requirement, whether it is met, what it asks for in a few words, and the Track that supplies it. */
+export type RequirementStatus = Requirement & { readonly met: boolean; readonly text: string; readonly track: TrackId };
 
 function requirementStatuses(game: GameState, requirements: readonly Requirement[]): RequirementStatus[] {
   return requirements.map((requirement) => ({
     ...requirement,
     met: requirementMet(game, requirement),
     text: requirementText(requirement),
+    track: requirementTrack(requirement),
   }));
 }
 
@@ -188,10 +181,13 @@ export interface Layer {
   readonly requirements: readonly RequirementStatus[];
 }
 
-/** Every depth layer, from the first one down. */
+/**
+ * Every depth layer the player knows of, from the first one down: those
+ * reached, then those below as far as every Track they need exists.
+ */
 export function selectLayers(game: GameState, content: Content = CONTENT): Layer[] {
   const ready = canGoDeeper(game, content);
-  return content.layers.map(({ name, requirements }, depth) => ({
+  return knownLayers(game, content).map(({ name, requirements }, depth) => ({
     depth,
     name,
     reached: depth <= game.mining.deepest,
@@ -211,10 +207,12 @@ export interface ActiveMission {
   readonly target: number;
   /** What completing it pays, in one short line; "" if it pays nothing the player can see yet. */
   readonly reward: string;
-  /** The Track that supplies what it asks for. */
+  /** The Track that supplies what its goal asks for. */
   readonly track: TrackId;
   /** That Track's character, who hands it out. */
   readonly character: Character;
+  /** What completing it needs besides its goal, each with whether it is met and the Track that supplies it. */
+  readonly requirements: readonly RequirementStatus[];
 }
 
 /** The one active Story Mission, or null once the chain is complete. */
@@ -230,6 +228,7 @@ export function selectActiveMission(game: GameState, content: Content = CONTENT)
     reward: rewardText(mission.reward),
     track,
     character: content.characters[track],
+    requirements: requirementStatuses(game, mission.requirements ?? []),
   };
 }
 
@@ -370,7 +369,7 @@ export function selectFactory(game: GameState, content: Content = CONTENT): Fact
   return {
     level: factoryLevel(game.factory.experience),
     machines: game.factory.machines.map((machine) => {
-      const tier = nextTier(machine, content);
+      const tier = nextTier(game, machine, content);
       return {
         recipe: machine.recipe,
         status: machineStatus(game, machine, content),
@@ -393,13 +392,11 @@ export function selectFactory(game: GameState, content: Content = CONTENT): Fact
       seconds: recipe.ms / 1000,
     })),
     nextSlot: slot ? unlockOf(game, slot.requirements) : null,
-    upgrades: storageUpgradesOffered(game, content)
-      ? Object.entries(content.storageUpgrades).map(([id, { name, partTier, raise, requirements }]) => {
-          const built = game.factory.storageUpgrades.includes(id);
-          const unlock = unlockOf(game, requirements);
-          return { id, name, partTier, raise, built, ...unlock, ready: !built && unlock.ready };
-        })
-      : [],
+    upgrades: knownUpgrades(game, content).map(([id, { name, partTier, raise, requirements }]) => {
+      const built = game.factory.storageUpgrades.includes(id);
+      const unlock = unlockOf(game, requirements);
+      return { id, name, partTier, raise, built, ...unlock, ready: !built && unlock.ready };
+    }),
     partsMade: PART_IDS.reduce((sum, part) => sum + (game.factory.made[part] ?? 0), 0),
   };
 }

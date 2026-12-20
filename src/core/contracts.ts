@@ -4,7 +4,7 @@ import type { FindId } from "./content/finds";
 import type { Reward } from "./content/missions";
 import { TRACK_IDS, type TrackId } from "./content/tracks";
 import type { GameState } from "./game";
-import { factoryLevel, miningLevel } from "./levels";
+import { trackLevel } from "./levels";
 import { goalProgress, goalStart, goalTrack, payReward } from "./missions";
 import { settleStory } from "./story";
 import { trackUnlocked } from "./tracks";
@@ -36,15 +36,9 @@ export function newContractsState(): ContractsState {
   return {};
 }
 
-/** How far the player has come in each Track, from 1: its Contracts ask for more as it grows. */
-const TRACK_LEVEL: { readonly [T in TrackId]: (game: GameState) => number } = {
-  mining: (game) => miningLevel(game.mining.experience).level,
-  factory: (game) => factoryLevel(game.factory.experience).level,
-};
-
-/** What a Contract given now asks for in its Track: more as the Track grows, never more than its most. */
+/** What a Contract given now asks for in its Track: more as the Track's level grows, never more than its most. */
 function countFor(game: GameState, track: TrackId, contract: Contract): number {
-  const grown = contract.goal.count + Math.floor(contract.perLevel * (TRACK_LEVEL[track](game) - 1));
+  const grown = contract.goal.count + Math.floor(contract.perLevel * (trackLevel(game, track).level - 1));
   return Math.min(contract.maxCount, grown);
 }
 

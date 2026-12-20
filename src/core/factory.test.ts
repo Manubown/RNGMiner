@@ -223,7 +223,7 @@ const TWO_SLOTS: Content = {
     { requirements: [] },
     {
       requirements: [
-        { kind: "factoryLevel", level: 2 },
+        { kind: "level", track: "factory", level: 2 },
         { kind: "spend", resource: "copperWire", count: 3 },
       ],
     },
@@ -242,8 +242,8 @@ describe("machine slots", () => {
     expect(selectFactory(game, TWO_SLOTS)!.nextSlot).toEqual({
       ready: false,
       requirements: [
-        { kind: "factoryLevel", level: 2, met: false, text: "Factory level 2" },
-        { kind: "spend", resource: "copperWire", count: 3, met: false, text: "3 Copper Wire" },
+        { kind: "level", track: "factory", level: 2, met: false, text: "Factory level 2" },
+        { kind: "spend", resource: "copperWire", count: 3, met: false, text: "3 Copper Wire", track: "factory" },
       ],
     });
     expect(applyCommand(game, UNLOCK_SLOT, TWO_SLOTS)).toEqual(game);
@@ -527,7 +527,7 @@ describe("Part storage caps", () => {
         built: false,
         ready: true,
         requirements: [
-          { kind: "spend", resource: "copperOre", count: 10, met: true, text: "10 Copper Ore" },
+          { kind: "spend", resource: "copperOre", count: 10, met: true, text: "10 Copper Ore", track: "mining" },
         ],
       },
     ]);

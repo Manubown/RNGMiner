@@ -47,6 +47,7 @@ describe("Story Missions", () => {
       reward: "2 Copper Ore",
       track: "mining",
       character: CONTENT.characters.mining,
+      requirements: [],
     });
   });
 
@@ -76,6 +77,7 @@ describe("Story Missions", () => {
       reward: "1 Tin Ore",
       track: "mining",
       character: CONTENT.characters.mining,
+      requirements: [],
     });
   });
 
@@ -136,6 +138,7 @@ describe("Story Missions", () => {
       reward: "",
       track: "factory",
       character: CONTENT.characters.factory,
+      requirements: [],
     });
 
     game = advance(game, 1000, content);

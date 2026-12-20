@@ -7,12 +7,16 @@ export type { AutomationId } from "./content/automations";
 export type { FindId } from "./content/finds";
 export type { PartId } from "./content/parts";
 export type { FindKind, TierId } from "./content/rarityTiers";
+export type { Requirement } from "./content/requirements";
 export type { TrackId } from "./content/tracks";
 export type { MachineStatus } from "./factory";
 export type { TierOdds } from "./findRoll";
 export { newGame, type GameState } from "./game";
 export type { TrackLevel } from "./levels";
 export { deserialise, serialise, type LoadedSave } from "./save";
+// Which Track supplies what an unlock or a Mission asks for, for checks over the content.
+export { goalTrack } from "./missions";
+export { requirementTrack } from "./requirements";
 export { advance, advanceWhileClosed } from "./time";
 export {
   selectHeld,

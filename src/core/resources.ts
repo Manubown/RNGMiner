@@ -1,6 +1,7 @@
 import { FINDS, type FindId } from "./content/finds";
 import { PARTS, type PartId } from "./content/parts";
-import type { ResourceId } from "./content/resources";
+import { RESOURCE_TRACKS, type ResourceId } from "./content/resources";
+import type { TrackId } from "./content/tracks";
 import type { GameState } from "./game";
 
 /** A Find or a Part, by its id, saying which it is. */
@@ -12,6 +13,11 @@ export function isFind(id: ResourceId): id is FindId {
 
 export function resourceOf(id: ResourceId): Resource {
   return isFind(id) ? { kind: "find", id } : { kind: "part", id };
+}
+
+/** The Track that supplies a Find or a Part. */
+export function resourceTrack(id: ResourceId): TrackId {
+  return RESOURCE_TRACKS[resourceOf(id).kind];
 }
 
 export function resourceName(id: ResourceId): string {

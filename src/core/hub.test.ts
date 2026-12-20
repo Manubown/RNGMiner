@@ -42,7 +42,7 @@ const twoLayers: Content = {
   ...CONTENT,
   layers: [
     { ...CONTENT.layers[0]!, name: "Top" },
-    { ...CONTENT.layers[1]!, name: "Below", requirements: [{ kind: "miningLevel", level: 2 }] },
+    { ...CONTENT.layers[1]!, name: "Below", requirements: [{ kind: "level", track: "mining", level: 2 }] },
   ],
 };
 

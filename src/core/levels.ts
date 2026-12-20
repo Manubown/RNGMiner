@@ -1,4 +1,6 @@
 import { FACTORY_EXPERIENCE, MINING_EXPERIENCE, type LevelCurve } from "./content/experience";
+import type { TrackId } from "./content/tracks";
+import type { GameState } from "./game";
 
 /** A Track's level and the progress towards the next one. */
 export interface TrackLevel {
@@ -36,4 +38,15 @@ export function miningLevel(totalExperience: number): TrackLevel {
 /** The Factory level that a total of Factory experience has reached. */
 export function factoryLevel(totalExperience: number): TrackLevel {
   return levelOf(totalExperience, FACTORY_EXPERIENCE);
+}
+
+/** Where each Track keeps its experience and how its level follows from it. A new Track needs an entry here. */
+const TRACK_LEVELS: { readonly [T in TrackId]: (game: GameState) => TrackLevel } = {
+  mining: (game) => miningLevel(game.mining.experience),
+  factory: (game) => factoryLevel(game.factory.experience),
+};
+
+/** How far the player has come in a Track: its level, from 1, and the progress towards the next. */
+export function trackLevel(game: GameState, track: TrackId): TrackLevel {
+  return TRACK_LEVELS[track](game);
 }

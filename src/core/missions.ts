@@ -85,14 +85,17 @@ function kindOf<G extends Goal>(goal: G): GoalKind<G> {
 }
 
 /**
- * Whether anything a goal counts may differ between two games: every part of
- * the game a measure in `GOAL_KINDS` reads. A settled game whose counts have
- * not changed has no Mission to complete.
+ * Whether anything a goal counts, or a Story Mission's Gate reads, may differ
+ * between two games: every part of the game a measure in `GOAL_KINDS` or a
+ * requirement in `requirements.ts` reads. The Factory's experience changes
+ * only with what it has made. A settled game whose counts have not changed
+ * has no Mission to complete.
  */
 export function countsChanged(before: GameState, after: GameState): boolean {
   return (
     before.mining !== after.mining ||
     before.held !== after.held ||
+    before.parts !== after.parts ||
     before.factory.made !== after.factory.made ||
     before.contracts !== after.contracts ||
     before.automations !== after.automations

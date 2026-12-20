@@ -4,8 +4,9 @@ import type { AutomationId } from "./content/automations";
 import { PARTS } from "./content/parts";
 import type { TrackId } from "./content/tracks";
 import type { Requirement } from "./content/requirements";
-import { machineStatus, nextSlot, nextTier, recipeOf, storageUpgradesOffered } from "./factory";
+import { knownUpgrades, machineStatus, nextSlot, nextTier, recipeOf } from "./factory";
 import type { GameState } from "./game";
+import { nextLayer } from "./layers";
 import { factoryLevel, miningLevel } from "./levels";
 import { requirementMet, requirementsMet, requirementText } from "./requirements";
 import { countsText } from "./resources";
@@ -35,7 +36,7 @@ type TrackReporter = (game: GameState, content: Content) => TrackReport;
 
 /** Mining: whether the layer below the deepest one reached can be reached now, and if not, what it needs. */
 function reportMining(game: GameState, content: Content): TrackReport {
-  const next = content.layers[game.mining.deepest + 1];
+  const next = nextLayer(game, content);
   const items = next ? [unlockItem(game, next.requirements, `Go deeper to ${next.name}`, next.name)] : [];
   return { level: miningLevel(game.mining.experience).level, items };
 }
@@ -77,16 +78,14 @@ function reportFactory(game: GameState, content: Content): TrackReport {
     items.push(unlockItem(game, slot.requirements, `Unlock machine slot ${number}`, `Machine slot ${number}`));
   }
   game.factory.machines.forEach((machine, index) => {
-    const tier = nextTier(machine, content);
+    const tier = nextTier(game, machine, content);
     if (tier && requirementsMet(game, tier.requirements)) {
       items.push({ status: "ready", text: `Raise machine ${index + 1} to tier ${machine.tier + 1}` });
     }
   });
-  if (storageUpgradesOffered(game, content)) {
-    for (const [id, { name, requirements }] of Object.entries(content.storageUpgrades)) {
-      if (game.factory.storageUpgrades.includes(id)) continue;
-      if (requirementsMet(game, requirements)) items.push({ status: "ready", text: `Build ${name}` });
-    }
+  for (const [id, { name, requirements }] of knownUpgrades(game, content)) {
+    if (game.factory.storageUpgrades.includes(id)) continue;
+    if (requirementsMet(game, requirements)) items.push({ status: "ready", text: `Build ${name}` });
   }
   return { level: factoryLevel(game.factory.experience).level, items };
 }

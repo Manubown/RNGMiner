@@ -24,7 +24,7 @@ const content: Content = {
   ],
   layers: [
     { ...CONTENT.layers[0]!, name: "Top" },
-    { ...CONTENT.layers[1]!, name: "Below", requirements: [{ kind: "miningLevel", level: 2 }] },
+    { ...CONTENT.layers[1]!, name: "Below", requirements: [{ kind: "level", track: "mining", level: 2 }] },
   ],
   recipes: { wire: { part: "copperWire", inputs: { copperOre: 2, tinOre: 1 }, ms: 1000 } },
   machineSlots: [{ requirements: [] }],
@@ -127,7 +127,7 @@ describe("looking up a Find or a Part", () => {
       ],
       machineTiers: [
         { requirements: [] },
-        { requirements: [{ kind: "factoryLevel", level: 2 }, { kind: "spend", resource: "copperWire", count: 3 }] },
+        { requirements: [{ kind: "level", track: "factory", level: 2 }, { kind: "spend", resource: "copperWire", count: 3 }] },
       ],
       storageUpgrades: {
         racks: { name: "Racks", partTier: 1, raise: 10, requirements: [{ kind: "spend", resource: "copperWire", count: 4 }] },

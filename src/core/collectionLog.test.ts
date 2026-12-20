@@ -27,7 +27,7 @@ const twoLayers: Content = {
     },
     {
       name: "Lower Pit",
-      requirements: [{ kind: "miningLevel", level: 2 }],
+      requirements: [{ kind: "level", track: "mining", level: 2 }],
       table: { weights: { common: 1, uncommon: 0, rare: 0, epic: 1 }, finds: ["copperOre", "starIdol"] },
     },
   ],
