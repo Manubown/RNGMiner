@@ -1,9 +1,11 @@
 import type { Content } from "./content";
 import type { AutomationDefinition, AutomationId } from "./content/automations";
-import { FINDS, type FindId } from "./content/finds";
+import { FINDS } from "./content/finds";
 import { PARTS, type PartId } from "./content/parts";
+import type { ResourceId } from "./content/resources";
 import type { TrackId } from "./content/tracks";
 import type { GameState } from "./game";
+import { isFind } from "./resources";
 
 export interface AutomationState {
   /** The Automations the player has built. Building is the only way one gets here, and it stays for good. */
@@ -27,12 +29,26 @@ export function runningAutomationUnlocked(game: GameState, track: TrackId, conte
 }
 
 /**
- * The storage cap of a Find: the most of it that comes to the player without
- * a Dig by hand, from auto-dig or as a Mission's reward. Infinity until a Story
- * Mission unlocks auto-dig, Mining's Automation; a Dig by hand never stops at it.
+ * The storage cap of a Find or a Part: the most of it that comes to the player
+ * without a Dig by hand. A Find stops at it as auto-dig's output or a Mission's
+ * reward, from when a Story Mission unlocks auto-dig, Mining's Automation; a
+ * Dig by hand never stops at it. A Part stops at it as a machine's output, from
+ * when a Story Mission unlocks the Factory's Automation, and storage upgrades
+ * raise it. Infinity until then.
  */
-export function storageCap(game: GameState, find: FindId, content: Content): number {
-  return runningAutomationUnlocked(game, "mining", content) ? content.storageCaps[FINDS[find].tier] : Infinity;
+export function storageCap(game: GameState, id: ResourceId, content: Content): number {
+  if (isFind(id)) {
+    return runningAutomationUnlocked(game, "mining", content) ? content.storageCaps[FINDS[id].tier] : Infinity;
+  }
+  if (!runningAutomationUnlocked(game, "factory", content)) return Infinity;
+  const { tier } = PARTS[id];
+  // The content holds a cap for every machine tier, so for every Part.
+  let cap = content.partStorageCaps[tier - 1]!;
+  for (const upgrade of game.factory.storageUpgrades) {
+    const { partTier, raise } = content.storageUpgrades[upgrade]!;
+    if (partTier === tier) cap += raise;
+  }
+  return cap;
 }
 
 /** Whether the Automation that takes over a Track's chore is built, so the Track moves whichever Scene is in view. */
@@ -43,13 +59,6 @@ export function runningAutomationBuilt(game: GameState, track: TrackId, content:
 /** The Parts building an Automation uses up, as Part and count. */
 export function costOf(automation: AutomationDefinition): [PartId, number][] {
   return Object.entries(automation.cost) as [PartId, number][];
-}
-
-/** What building an Automation uses up, in a few words. */
-export function costText(automation: AutomationDefinition): string {
-  return costOf(automation)
-    .map(([part, count]) => `${count} ${PARTS[part].name}`)
-    .join(", ");
 }
 
 /** Whether the player can build an Automation now: it is unlocked, not yet built, and every Part it costs is held. */

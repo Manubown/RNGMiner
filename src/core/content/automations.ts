@@ -20,6 +20,13 @@ export interface AutomationDefinition {
 /** Every Automation in the game, by id. */
 export const AUTOMATIONS = {
   autoDig: { name: "Auto-dig", chore: "Digs for you", system: "autoDig", track: "mining", cost: { copperWire: 30 } },
+  steamEngine: {
+    name: "Steam Engine",
+    chore: "Runs machines for you",
+    system: "steamEngine",
+    track: "factory",
+    cost: { copperWire: 40 },
+  },
 } as const satisfies Record<string, AutomationDefinition>;
 
 export type AutomationId = keyof typeof AUTOMATIONS;

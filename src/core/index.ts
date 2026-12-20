@@ -11,7 +11,7 @@ export type { TrackId } from "./content/tracks";
 export type { MachineStatus } from "./factory";
 export type { TierOdds } from "./findRoll";
 export { newGame, type GameState } from "./game";
-export type { MiningLevel } from "./miningLevel";
+export type { TrackLevel } from "./levels";
 export { deserialise, serialise, type LoadedSave } from "./save";
 export { advance, advanceWhileClosed } from "./time";
 export {
@@ -42,7 +42,7 @@ export {
   type TrackScene,
 } from "./selectors";
 export type { HubItem, HubStatus } from "./hub";
-export type { Resource } from "./lookup";
+export type { Resource } from "./resources";
 export { selectHub, selectLookups, type HubTrack, type Lookup, type ResourceLink } from "./selectors";
 export { selectContracts, type ActiveContract, type TrackContracts } from "./selectors";
 export { selectAutomations, type Automation, type AutomationCost } from "./selectors";

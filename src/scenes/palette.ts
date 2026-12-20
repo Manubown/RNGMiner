@@ -14,6 +14,10 @@ export const TIER_COLORS: Readonly<Record<TierId, string>> = {
 /** The colour of each Part, shared by the Scenes and the panels. */
 export const PART_COLORS: Readonly<Record<PartId, string>> = {
   copperWire: "#d9844a",
+  tinPlate: "#b9c3cc",
+  bronzeGear: "#c8963e",
+  ironFrame: "#7d8a99",
+  clockwork: "#e3c35a",
 };
 
 /** The colour of each Track's character, shared by the Scenes and the panels. */

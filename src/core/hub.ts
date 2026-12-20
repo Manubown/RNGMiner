@@ -1,12 +1,14 @@
-import { automationUnlocked, canBuild, costText } from "./automation";
+import { automationUnlocked, canBuild } from "./automation";
 import type { Content } from "./content";
 import type { AutomationId } from "./content/automations";
 import { PARTS } from "./content/parts";
 import type { TrackId } from "./content/tracks";
-import { inputsText, machineStatus, recipeOf } from "./factory";
+import type { Requirement } from "./content/requirements";
+import { machineStatus, nextSlot, nextTier, recipeOf, storageUpgradesOffered } from "./factory";
 import type { GameState } from "./game";
-import { miningLevel } from "./miningLevel";
-import { requirementMet, requirementText } from "./requirements";
+import { factoryLevel, miningLevel } from "./levels";
+import { requirementMet, requirementsMet, requirementText } from "./requirements";
+import { countsText } from "./resources";
 import { trackAdvances } from "./time";
 
 /**
@@ -24,8 +26,8 @@ export interface HubItem {
 
 /** What one Track tells the Hub. */
 export interface TrackReport {
-  /** The Track's level, or null while the Track has none. */
-  readonly level: number | null;
+  /** The Track's level. */
+  readonly level: number;
   readonly items: readonly HubItem[];
 }
 
@@ -33,37 +35,60 @@ type TrackReporter = (game: GameState, content: Content) => TrackReport;
 
 /** Mining: whether the layer below the deepest one reached can be reached now, and if not, what it needs. */
 function reportMining(game: GameState, content: Content): TrackReport {
-  const items: HubItem[] = [];
   const next = content.layers[game.mining.deepest + 1];
-  if (next) {
-    const missing = next.requirements.filter((requirement) => !requirementMet(game, requirement));
-    items.push(
-      missing.length === 0
-        ? { status: "ready", text: `Go deeper to ${next.name}` }
-        : { status: "blocked", text: `${next.name} needs ${missing.map(requirementText).join(", ")}` },
-    );
-  }
+  const items = next ? [unlockItem(game, next.requirements, `Go deeper to ${next.name}`, next.name)] : [];
   return { level: miningLevel(game.mining.experience).level, items };
+}
+
+/** What the Hub shows of an unlock: ready once its every requirement is met, else blocked by those that are not. */
+function unlockItem(game: GameState, requirements: readonly Requirement[], ready: string, needing: string): HubItem {
+  const missing = requirements.filter((requirement) => !requirementMet(game, requirement));
+  return missing.length === 0
+    ? { status: "ready", text: ready }
+    : { status: "blocked", text: `${needing} needs ${missing.map(requirementText).join(", ")}` };
 }
 
 /**
  * The Factory: each machine without a recipe is ready for one; a machine that
  * holds what its next Part uses up is running while the Factory moves with
- * time, and ready to run otherwise; a machine short of it is blocked.
+ * time, and ready to run otherwise; a machine short of it, or whose Part is at
+ * its storage cap, is blocked. Then the next machine slot, blocked by what it
+ * needs or ready to unlock, and each tier raise and storage upgrade that can
+ * be had now.
  */
 function reportFactory(game: GameState, content: Content): TrackReport {
   const items = game.factory.machines.map((machine): HubItem => {
     const recipe = recipeOf(machine, content);
     if (!recipe) return { status: "ready", text: "Machine ready for a recipe" };
     const part = PARTS[recipe.part].name;
-    if (machineStatus(game, machine, content) === "starved") {
-      return { status: "blocked", text: `${part} needs ${inputsText(recipe)}` };
+    switch (machineStatus(game, machine, content)) {
+      case "starved":
+        return { status: "blocked", text: `${part} needs ${countsText(recipe.inputs)}` };
+      case "full":
+        return { status: "blocked", text: `${part} is full` };
     }
     return trackAdvances(game, "factory", game.scene.inView, content)
       ? { status: "running", text: `Making ${part}` }
       : { status: "ready", text: `Ready to make ${part}` };
   });
-  return { level: null, items };
+  const slot = nextSlot(game, content);
+  if (slot) {
+    const number = game.factory.machines.length + 1;
+    items.push(unlockItem(game, slot.requirements, `Unlock machine slot ${number}`, `Machine slot ${number}`));
+  }
+  game.factory.machines.forEach((machine, index) => {
+    const tier = nextTier(machine, content);
+    if (tier && requirementsMet(game, tier.requirements)) {
+      items.push({ status: "ready", text: `Raise machine ${index + 1} to tier ${machine.tier + 1}` });
+    }
+  });
+  if (storageUpgradesOffered(game, content)) {
+    for (const [id, { name, requirements }] of Object.entries(content.storageUpgrades)) {
+      if (game.factory.storageUpgrades.includes(id)) continue;
+      if (requirementsMet(game, requirements)) items.push({ status: "ready", text: `Build ${name}` });
+    }
+  }
+  return { level: factoryLevel(game.factory.experience).level, items };
 }
 
 /**
@@ -79,7 +104,7 @@ function reportAutomations(game: GameState, track: TrackId, content: Content): H
       if (game.automations.built.includes(id)) return { status: "running", text: `${automation.name}: ${automation.chore}` };
       return canBuild(game, id, content)
         ? { status: "ready", text: `Build ${automation.name}` }
-        : { status: "blocked", text: `${automation.name} needs ${costText(automation)}` };
+        : { status: "blocked", text: `${automation.name} needs ${countsText(automation.cost)}` };
     });
 }
 

@@ -19,4 +19,10 @@ export const STORY_CHAIN: readonly StoryMission[] = [
   { goal: { kind: "contract", track: "mining", count: 1 }, reward: { finds: { ironOre: 5 } } },
   { goal: { kind: "make", part: "copperWire", count: 5 }, reward: { finds: { copperOre: 10 } }, unlocks: ["autoDig"] },
   { goal: { kind: "build", automation: "autoDig", count: 1 }, reward: { finds: { tinOre: 20 } } },
+  {
+    goal: { kind: "make", part: "copperWire", count: 10 },
+    reward: { finds: { copperOre: 30 } },
+    unlocks: ["steamEngine"],
+  },
+  { goal: { kind: "build", automation: "steamEngine", count: 1 }, reward: { finds: { ironOre: 10 } } },
 ];

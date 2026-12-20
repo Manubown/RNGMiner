@@ -30,7 +30,7 @@ function withChain(storyChain: Content["storyChain"]): Content {
     ...CONTENT,
     storyChain,
     recipes: { wire: { part: "copperWire", inputs: { copperOre: 1 }, ms: 1000 } },
-    automations: { autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 3 } } },
+    automations: { ...CONTENT.automations, autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 3 } } },
     autoDigMs: 1000,
     storageCaps: NO_CAP_REACHED,
   };

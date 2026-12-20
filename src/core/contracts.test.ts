@@ -202,8 +202,8 @@ describe("Contracts", () => {
     expect(givenAfter(400)).toMatchObject({ target: 9, reward: "15 Tin Ore" });
   });
 
-  it("asks a Factory Contract for more the more Parts the Factory has made, never more than the most it states", () => {
-    /** The Factory Contract given first once the Factory has made `parts` Copper Wire. */
+  it("asks a Factory Contract for more the higher the Factory level, never more than the most it states", () => {
+    /** The Factory Contract given first once the Factory has made `parts` Copper Wire, and the Factory level then. */
     function givenAfter(parts: number) {
       const content: Content = {
         ...unlocking(),
@@ -216,14 +216,17 @@ describe("Contracts", () => {
       };
       let game = play(newGame(6), content, SHOW_MINING, { type: "assignRecipe", machine: 0, recipe: "wire" });
       game = advance(play(game, content, { type: "showScene", track: "factory" }), parts * 100, content);
-      expect(selectFactory(game, content)!.partsMade).toBe(parts);
-      return offeredBy(game, "factory", content)[0]!.target;
+      const factory = selectFactory(game, content)!;
+      expect(factory.partsMade).toBe(parts);
+      return { level: factory.level.level, target: offeredBy(game, "factory", content)[0]!.target };
     }
 
-    expect(givenAfter(0)).toBe(2);
-    expect(givenAfter(150)).toBeGreaterThan(2);
-    expect(givenAfter(150)).toBeLessThanOrEqual(5);
-    expect(givenAfter(400)).toBe(5);
+    // The Contract asks for 2 Copper Wire at level 1, 1 more for each level after it, and never more than 5.
+    expect(givenAfter(0)).toEqual({ level: 1, target: 2 });
+    expect(givenAfter(12)).toEqual({ level: 2, target: 3 });
+    expect(givenAfter(28)).toEqual({ level: 3, target: 4 });
+    expect(givenAfter(48)).toEqual({ level: 4, target: 5 });
+    expect(givenAfter(400)).toMatchObject({ target: 5 });
   });
 
   it("asking for a Find counts only the ones Digs yield once it is given", () => {

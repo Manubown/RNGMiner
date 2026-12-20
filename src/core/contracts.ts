@@ -1,18 +1,11 @@
 import type { Content } from "./content";
-import {
-  CONTRACTS_OFFERED,
-  CONTRACTS_SYSTEM,
-  FACTORY_PARTS_PER_LEVEL,
-  type Contract,
-  type ContractGoal,
-} from "./content/contracts";
+import { CONTRACTS_OFFERED, CONTRACTS_SYSTEM, type Contract, type ContractGoal } from "./content/contracts";
 import type { FindId } from "./content/finds";
 import type { Reward } from "./content/missions";
-import { PART_IDS } from "./content/parts";
 import { TRACK_IDS, type TrackId } from "./content/tracks";
 import type { GameState } from "./game";
+import { factoryLevel, miningLevel } from "./levels";
 import { goalProgress, goalStart, goalTrack, payReward } from "./missions";
-import { miningLevel } from "./miningLevel";
 import { settleStory } from "./story";
 import { trackUnlocked } from "./tracks";
 
@@ -46,11 +39,7 @@ export function newContractsState(): ContractsState {
 /** How far the player has come in each Track, from 1: its Contracts ask for more as it grows. */
 const TRACK_LEVEL: { readonly [T in TrackId]: (game: GameState) => number } = {
   mining: (game) => miningLevel(game.mining.experience).level,
-  // The Factory has no level yet, so the Parts it has made stand in for one.
-  factory: (game) => {
-    const made = PART_IDS.reduce((sum, part) => sum + (game.factory.made[part] ?? 0), 0);
-    return 1 + Math.floor(made / FACTORY_PARTS_PER_LEVEL);
-  },
+  factory: (game) => factoryLevel(game.factory.experience).level,
 };
 
 /** What a Contract given now asks for in its Track: more as the Track grows, never more than its most. */

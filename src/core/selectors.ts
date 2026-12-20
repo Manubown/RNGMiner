@@ -8,13 +8,22 @@ import { RARITY_TIERS, type FindKind, type TierId } from "./content/rarityTiers"
 import type { Requirement } from "./content/requirements";
 import { TRACK_IDS, TRACKS, type TrackId } from "./content/tracks";
 import { contractGoal, contractReward } from "./contracts";
-import { inputsOf, machineStatus, recipeOf, type MachineStatus } from "./factory";
+import {
+  inputsOf,
+  machineStatus,
+  nextSlot,
+  nextTier,
+  recipeOf,
+  storageUpgradesOffered,
+  type MachineStatus,
+} from "./factory";
 import { tierOdds, type TierOdds } from "./findRoll";
 import type { GameState } from "./game";
 import { reportTrack, type TrackReport } from "./hub";
-import { heldCount, resourceKindText, resourceName, unlockedFlows, type Resource } from "./lookup";
+import { resourceKindText, unlockedFlows } from "./lookup";
+import { heldCount, resourceName, resourceOf, type Resource } from "./resources";
 import { canGoDeeper, currentLayer } from "./layers";
-import { miningLevel, type MiningLevel } from "./miningLevel";
+import { factoryLevel, miningLevel, type TrackLevel } from "./levels";
 import { goalProgress, goalText, goalTrack, rewardText } from "./missions";
 import { requirementMet, requirementText } from "./requirements";
 import { trackUnlocked } from "./tracks";
@@ -137,12 +146,32 @@ export function selectCollectionLog(game: GameState, content: Content = CONTENT)
 }
 
 /** The Mining level and the progress towards the next one. */
-export function selectMiningLevel(game: GameState): MiningLevel {
+export function selectMiningLevel(game: GameState): TrackLevel {
   return miningLevel(game.mining.experience);
 }
 
 /** A requirement, whether it is met, and what it asks for in a few words. */
 export type RequirementStatus = Requirement & { readonly met: boolean; readonly text: string };
+
+function requirementStatuses(game: GameState, requirements: readonly Requirement[]): RequirementStatus[] {
+  return requirements.map((requirement) => ({
+    ...requirement,
+    met: requirementMet(game, requirement),
+    text: requirementText(requirement),
+  }));
+}
+
+/** Something the player unlocks once its every requirement is met. */
+export interface Unlock {
+  /** Whether every requirement is met, so it unlocks now. */
+  readonly ready: boolean;
+  readonly requirements: readonly RequirementStatus[];
+}
+
+function unlockOf(game: GameState, requirements: readonly Requirement[]): Unlock {
+  const statuses = requirementStatuses(game, requirements);
+  return { ready: statuses.every(({ met }) => met), requirements: statuses };
+}
 
 /** A depth layer as the player sees it: a layer not yet reached shows its requirements, never its Finds. */
 export interface Layer {
@@ -168,11 +197,7 @@ export function selectLayers(game: GameState, content: Content = CONTENT): Layer
     reached: depth <= game.mining.deepest,
     current: depth === game.mining.depth,
     ready: ready && depth === game.mining.deepest + 1,
-    requirements: requirements.map((requirement) => ({
-      ...requirement,
-      met: requirementMet(game, requirement),
-      text: requirementText(requirement),
-    })),
+    requirements: requirementStatuses(game, requirements),
   }));
 }
 
@@ -284,17 +309,19 @@ export function selectLookups(game: GameState, content: Content = CONTENT): Look
   return resources.flatMap((resource) => {
     const from = links("gives", resource);
     const usedFor = links("takes", resource);
-    if (from.length === 0 && usedFor.length === 0 && heldCount(game, resource) === 0) return [];
-    return [{ resource, name: resourceName(resource), what: resourceKindText(resource), from, usedFor }];
+    if (from.length === 0 && usedFor.length === 0 && heldCount(game, resource.id) === 0) return [];
+    return [{ resource, name: resourceName(resource.id), what: resourceKindText(resource), from, usedFor }];
   });
 }
 
-export interface RecipeInput {
-  readonly find: FindId;
+/** What each Part of a recipe uses up: some of one Find, or of one Part. */
+export type RecipeInput = (
+  | { readonly kind: "find"; readonly find: FindId; readonly tier: TierId }
+  | { readonly kind: "part"; readonly part: PartId; readonly tier: number }
+) & {
   readonly name: string;
-  readonly tier: TierId;
   readonly count: number;
-}
+};
 
 export interface FactoryRecipe {
   readonly id: string;
@@ -315,13 +342,23 @@ export interface FactoryMachine {
   readonly status: MachineStatus;
   /** How far the machine is through the Part it is making, from 0 to 1. */
   readonly progress: number;
+  /** The machine's tier: it can be given the recipes of Parts of this tier and below. */
+  readonly tier: number;
+  /** The tier the machine can be raised to next and what that needs, or null at the highest tier. */
+  readonly nextTier: (Unlock & { readonly tier: number }) | null;
 }
 
 export interface Factory {
+  /** The Factory level and the progress towards the next one. */
+  readonly level: TrackLevel;
   /** One machine per slot. */
   readonly machines: readonly FactoryMachine[];
   /** Every recipe a machine can be given. */
   readonly recipes: readonly FactoryRecipe[];
+  /** The machine slot the player can unlock next, or null once every slot is unlocked. */
+  readonly nextSlot: Unlock | null;
+  /** Every storage upgrade, built or not, once Part storage caps apply; none before. */
+  readonly upgrades: readonly StorageUpgrade[];
   /** How many Parts the Factory has made since the game began. */
   readonly partsMade: number;
 }
@@ -329,25 +366,53 @@ export interface Factory {
 /** The Factory's machines and the recipes they can be given, or null until a Story Mission unlocks the Factory. */
 export function selectFactory(game: GameState, content: Content = CONTENT): Factory | null {
   if (!trackUnlocked(game, "factory")) return null;
+  const slot = nextSlot(game, content);
   return {
-    machines: game.factory.machines.map((machine) => ({
-      recipe: machine.recipe,
-      status: machineStatus(game, machine, content),
-      progress: machine.progress / (recipeOf(machine, content)?.ms ?? 1),
-    })),
+    level: factoryLevel(game.factory.experience),
+    machines: game.factory.machines.map((machine) => {
+      const tier = nextTier(machine, content);
+      return {
+        recipe: machine.recipe,
+        status: machineStatus(game, machine, content),
+        progress: machine.progress / (recipeOf(machine, content)?.ms ?? 1),
+        tier: machine.tier,
+        nextTier: tier ? { tier: machine.tier + 1, ...unlockOf(game, tier.requirements) } : null,
+      };
+    }),
     recipes: Object.entries(content.recipes).map(([id, recipe]) => ({
       id,
       part: recipe.part,
       name: PARTS[recipe.part].name,
       tier: PARTS[recipe.part].tier,
-      inputs: inputsOf(recipe).map(([find, count]) => {
-        const { name, tier } = FINDS[find];
-        return { find, name, tier, count };
+      inputs: inputsOf(recipe).map(([id, count]): RecipeInput => {
+        const input = resourceOf(id);
+        return input.kind === "find"
+          ? { kind: "find", find: input.id, tier: FINDS[input.id].tier, name: FINDS[input.id].name, count }
+          : { kind: "part", part: input.id, tier: PARTS[input.id].tier, name: PARTS[input.id].name, count };
       }),
       seconds: recipe.ms / 1000,
     })),
+    nextSlot: slot ? unlockOf(game, slot.requirements) : null,
+    upgrades: storageUpgradesOffered(game, content)
+      ? Object.entries(content.storageUpgrades).map(([id, { name, partTier, raise, requirements }]) => {
+          const built = game.factory.storageUpgrades.includes(id);
+          const unlock = unlockOf(game, requirements);
+          return { id, name, partTier, raise, built, ...unlock, ready: !built && unlock.ready };
+        })
+      : [],
     partsMade: PART_IDS.reduce((sum, part) => sum + (game.factory.made[part] ?? 0), 0),
   };
+}
+
+/** An upgrade that raises the storage cap of every Part of one tier. */
+export interface StorageUpgrade extends Unlock {
+  readonly id: string;
+  readonly name: string;
+  /** The tier of the Parts whose storage cap it raises. */
+  readonly partTier: number;
+  /** How much it raises that cap by. */
+  readonly raise: number;
+  readonly built: boolean;
 }
 
 export interface HeldPart {
@@ -355,6 +420,8 @@ export interface HeldPart {
   readonly name: string;
   readonly tier: number;
   readonly count: number;
+  /** The most of it machines make, or null until a Story Mission unlocks the Factory's Automation. */
+  readonly cap: number | null;
 }
 
 export interface AutomationCost {
@@ -404,11 +471,13 @@ export function selectAutomations(game: GameState, content: Content = CONTENT): 
 }
 
 /** Every Part the player holds at least one of, from the lowest tier up. */
-export function selectParts(game: GameState): HeldPart[] {
+export function selectParts(game: GameState, content: Content = CONTENT): HeldPart[] {
   const held: HeldPart[] = [];
   for (const part of PART_IDS) {
     const count = game.parts[part] ?? 0;
-    if (count > 0) held.push({ part, name: PARTS[part].name, tier: PARTS[part].tier, count });
+    if (count === 0) continue;
+    const cap = storageCap(game, part, content);
+    held.push({ part, name: PARTS[part].name, tier: PARTS[part].tier, count, cap: cap === Infinity ? null : cap });
   }
   return held;
 }

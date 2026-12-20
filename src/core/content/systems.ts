@@ -10,4 +10,5 @@ export const SYSTEMS: Readonly<Record<string, SystemDefinition>> = {
   factory: { name: "Factory" },
   contracts: { name: "Contracts" },
   autoDig: { name: "Auto-dig" },
+  steamEngine: { name: "Steam Engine" },
 };

@@ -3,7 +3,7 @@ import { countDig } from "./badLuckProtection";
 import { discover } from "./collectionLog";
 import type { Content } from "./content";
 import { FINDS, type FindId } from "./content/finds";
-import { MINING_EXPERIENCE } from "./content/miningExperience";
+import { MINING_EXPERIENCE } from "./content/experience";
 import { rollFind } from "./findRoll";
 import type { GameState } from "./game";
 import { currentLayer } from "./layers";

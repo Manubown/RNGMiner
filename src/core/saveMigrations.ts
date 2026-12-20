@@ -50,6 +50,23 @@ export const SAVE_MIGRATIONS: readonly ((game: SavedGame) => SavedGame)[] = [
     mining: { ...(game.mining as SavedGame), autoDigProgress: 0, lastFindKept: true },
     automations: { built: [] },
   }),
+  // 8 → 9: the Factory level, machine tiers and Part storage upgrades. Each
+  // Part an older game made was a Copper Wire, which earns 1 Factory experience
+  // in version 9; each of its machines is at tier 1, and it has built no
+  // storage upgrade.
+  (game) => {
+    const factory = game.factory as SavedGame;
+    const made = factory.made as Readonly<Record<string, number>>;
+    return {
+      ...game,
+      factory: {
+        ...factory,
+        machines: (factory.machines as readonly SavedGame[]).map((machine) => ({ ...machine, tier: 1 })),
+        experience: made.copperWire ?? 0,
+        storageUpgrades: [],
+      },
+    };
+  },
 ];
 
 export const SAVE_VERSION = SAVE_MIGRATIONS.length + 1;

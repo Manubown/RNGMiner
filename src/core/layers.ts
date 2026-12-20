@@ -1,7 +1,7 @@
 import type { Content } from "./content";
 import type { LayerDefinition } from "./content/layers";
 import type { GameState } from "./game";
-import { requirementMet } from "./requirements";
+import { meetRequirements, requirementsMet } from "./requirements";
 
 /** The layer the miner is in, where the next Dig is made. */
 export function currentLayer(game: GameState, content: Content): LayerDefinition {
@@ -11,14 +11,19 @@ export function currentLayer(game: GameState, content: Content): LayerDefinition
 /** Whether going deeper reaches a new layer now: there is one below the deepest reached, and its every requirement is met. */
 export function canGoDeeper(game: GameState, content: Content): boolean {
   const next = content.layers[game.mining.deepest + 1];
-  return next !== undefined && next.requirements.every((requirement) => requirementMet(game, requirement));
+  return next !== undefined && requirementsMet(game, next.requirements);
 }
 
-/** Reaches the layer below the deepest one reached and moves the miner into it, once its requirements are met. */
+/**
+ * Reaches the layer below the deepest one reached and moves the miner into it,
+ * once its requirements are met, using up what they spend.
+ */
 export function goDeeper(game: GameState, content: Content): GameState {
-  if (!canGoDeeper(game, content)) return game;
   const depth = game.mining.deepest + 1;
-  return { ...game, mining: { ...game.mining, depth, deepest: depth } };
+  const next = content.layers[depth];
+  const paid = next && meetRequirements(game, next.requirements);
+  if (!paid) return game;
+  return { ...paid, mining: { ...paid.mining, depth, deepest: depth } };
 }
 
 /** Moves the miner into a layer already reached. */

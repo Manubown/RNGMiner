@@ -47,7 +47,7 @@ const twoLayers: Content = {
 };
 
 describe("the Hub", () => {
-  it("lists each unlocked Track with its level, if it has one, and no locked Track", () => {
+  it("lists each unlocked Track with its level, and no locked Track", () => {
     const content = factoryAfter(12);
     const levels = (game: GameState) => selectHub(game, content).map(({ track, name, level }) => ({ track, name, level }));
 
@@ -57,7 +57,7 @@ describe("the Hub", () => {
     const after = play(before, content, ...digs(1));
     expect(levels(after)).toEqual([
       { track: "mining", name: "Mining", level: 2 },
-      { track: "factory", name: "Factory", level: null },
+      { track: "factory", name: "Factory", level: 1 },
     ]);
   });
 
@@ -81,7 +81,7 @@ describe("the Hub", () => {
         { goal: { kind: "dig", count: 1000 }, reward: { finds: {} } },
       ],
       recipes: { wire: { part: "copperWire", inputs: { copperOre: 2 }, ms: 1000 } },
-      automations: { autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 2 } } },
+      automations: { ...CONTENT.automations, autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 2 } } },
     };
     const layerItem = { status: "blocked", text: "Below needs Mining level 2" };
     expect(itemsOf(newGame(1), "mining", content)).toEqual([layerItem]);
@@ -105,8 +105,76 @@ describe("the Hub", () => {
     }
   });
 
+  it("shows the Factory's next machine slot blocked by what it needs, then ready to unlock", () => {
+    // The first command pays the first Story Mission: 10 Copper Ore, and the Factory.
+    const content: Content = {
+      ...CONTENT,
+      storyChain: [
+        { goal: { kind: "dig", count: 0 }, reward: { finds: { copperOre: 10 } }, unlocks: ["factory"] },
+        { goal: { kind: "dig", count: 1000 }, reward: { finds: {} } },
+      ],
+      recipes: { wire: { part: "copperWire", inputs: { copperOre: 1 }, ms: 1000 } },
+      machineSlots: [{ requirements: [] }, { requirements: [{ kind: "spend", resource: "copperWire", count: 2 }] }],
+    };
+    const unlocked = play(newGame(1), content, { type: "showScene", track: "mining" });
+    expect(itemsOf(unlocked, "factory", content)).toContainEqual({
+      status: "blocked",
+      text: "Machine slot 2 needs 2 Copper Wire",
+    });
+
+    const wireMade = advance(
+      play(unlocked, content, { type: "assignRecipe", machine: 0, recipe: "wire" }, { type: "showScene", track: "factory" }),
+      2000,
+      content,
+    );
+    expect(itemsOf(wireMade, "factory", content)).toContainEqual({ status: "ready", text: "Unlock machine slot 2" });
+
+    expect(itemsOf(play(wireMade, content, { type: "unlockSlot" }), "factory", content)).toEqual([
+      { status: "running", text: "Making Copper Wire" },
+      { status: "ready", text: "Machine ready for a recipe" },
+    ]);
+  });
+
+  it("shows a machine whose Part is at its storage cap blocked, and a tier raise or storage upgrade ready once it can be had", () => {
+    // The first command pays the first Story Mission: 10 Copper Ore, the Factory and its Automation.
+    const content: Content = {
+      ...CONTENT,
+      storyChain: [
+        { goal: { kind: "dig", count: 0 }, reward: { finds: { copperOre: 10 } }, unlocks: ["factory", "steamEngine"] },
+        { goal: { kind: "dig", count: 1000 }, reward: { finds: {} } },
+      ],
+      recipes: { wire: { part: "copperWire", inputs: { copperOre: 1 }, ms: 1000 } },
+      machineSlots: [{ requirements: [] }],
+      machineTiers: [{ requirements: [] }, { requirements: [{ kind: "spend", resource: "copperWire", count: 3 }] }],
+      partStorageCaps: [3, 1],
+      storageUpgrades: {
+        racks: { name: "Racks", partTier: 1, raise: 2, requirements: [{ kind: "spend", resource: "copperOre", count: 8 }] },
+      },
+    };
+    const running = play(
+      newGame(1),
+      content,
+      { type: "showScene", track: "mining" },
+      { type: "assignRecipe", machine: 0, recipe: "wire" },
+      { type: "showScene", track: "factory" },
+    );
+    const factoryItems = (game: GameState) =>
+      itemsOf(game, "factory", content)!.filter(({ text }) => !text.startsWith("Steam Engine"));
+    expect(factoryItems(running)).toEqual([
+      { status: "running", text: "Making Copper Wire" },
+      { status: "ready", text: "Build Racks" },
+    ]);
+
+    const full = advance(running, 60_000, content);
+
+    expect(factoryItems(full)).toEqual([
+      { status: "blocked", text: "Copper Wire is full" },
+      { status: "ready", text: "Raise machine 1 to tier 2" },
+    ]);
+  });
+
   it("shows a Factory machine ready for a recipe, running while its Scene is in view, and blocked once short of Ore", () => {
-    // The first command pays the first Story Mission: 2 Copper Ore, and the Factory.
+    // The first command pays the first Story Mission: 2 Copper Ore, and the Factory, which has one machine slot.
     const content: Content = {
       ...CONTENT,
       storyChain: [
@@ -114,6 +182,7 @@ describe("the Hub", () => {
         { goal: { kind: "dig", count: 1000 }, reward: { finds: {} } },
       ],
       recipes: { wire: { part: "copperWire", inputs: { copperOre: 2 }, ms: 1000 } },
+      machineSlots: [{ requirements: [] }],
     };
     const unlocked = play(newGame(1), content, { type: "showScene", track: "mining" });
     expect(itemsOf(unlocked, "factory", content)).toEqual([{ status: "ready", text: "Machine ready for a recipe" }]);

@@ -7,9 +7,6 @@ export const CONTRACTS_SYSTEM = "contracts";
 /** How many Contracts each Track offers at a time. */
 export const CONTRACTS_OFFERED = 2;
 
-/** Until the Factory has a level of its own, its Contracts count this many Parts made as one level. */
-export const FACTORY_PARTS_PER_LEVEL = 10;
-
 /**
  * What a Contract may ask for: only goals that count what happens once the
  * Contract is given, so a Contract is never complete the moment it is given.

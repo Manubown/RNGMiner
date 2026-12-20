@@ -33,7 +33,7 @@ export function HubPanel({ close }: PanelProps) {
             >
               <span className="hub-track">
                 <b>{name}</b>
-                {level !== null && <span className="hub-level">Level {level}</span>}
+                <span className="hub-level">Level {level}</span>
               </span>
               {items.length === 0 && <span className="hub-item empty">Nothing waiting</span>}
               {items.map(({ status, text }, index) => (

@@ -31,7 +31,7 @@ const CONTENT_FOR_TEST: Content = {
     { goal: { kind: "dig", count: 100_000 }, reward: { finds: {} } },
   ],
   recipes: { wire: { part: "copperWire", inputs: { copperOre: 1 }, ms: 1000 } },
-  automations: { autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 3 } } },
+  automations: { ...CONTENT.automations, autoDig: { ...CONTENT.automations.autoDig, cost: { copperWire: 3 } } },
   autoDigMs: 1000,
   storageCaps: { common: 1e9, uncommon: 1e9, rare: 1e9, epic: 1e9 },
 };
@@ -133,6 +133,7 @@ describe("a closed game", () => {
     expect(summariseAway(game, reopen(serialise(game, SAVED_AT), SAVED_AT), CONTENT_FOR_TEST)).toEqual({
       digs: 0,
       miningLevels: 0,
+      factoryLevels: 0,
       finds: [],
       parts: [],
     });

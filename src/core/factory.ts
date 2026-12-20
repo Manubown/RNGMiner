@@ -1,8 +1,12 @@
+import { runningAutomationUnlocked, storageCap } from "./automation";
 import type { Content } from "./content";
-import { FINDS, type FindId } from "./content/finds";
-import type { PartId } from "./content/parts";
+import type { MachineSlotDefinition, MachineTierDefinition } from "./content/factory";
+import { PARTS, type PartId } from "./content/parts";
 import type { Recipe } from "./content/recipes";
+import type { ResourceId } from "./content/resources";
 import type { GameState } from "./game";
+import { meetRequirements } from "./requirements";
+import { changeHeld, heldCount } from "./resources";
 import { trackUnlocked } from "./tracks";
 
 /** A machine is a slot with a recipe: no grid, no placement, no routing. */
@@ -11,71 +15,133 @@ export interface MachineState {
   readonly recipe: string | null;
   /** Milliseconds of work done on the Part being made. */
   readonly progress: number;
+  /** The machine's tier, from 1: it makes Parts of this tier and below. */
+  readonly tier: number;
 }
+
+/** The machine in a slot the player has just unlocked. */
+const NEW_MACHINE: MachineState = { recipe: null, progress: 0, tier: 1 };
 
 export interface FactoryState {
   /** One machine per slot. */
   readonly machines: readonly MachineState[];
   /** How many of each Part the Factory has made since the game began; a Part never made is absent. */
   readonly made: Readonly<Partial<Record<PartId, number>>>;
+  /** Factory experience gained since the game began. */
+  readonly experience: number;
+  /** The ids of the storage upgrades built, in the order they were built. */
+  readonly storageUpgrades: readonly string[];
 }
 
 export function newFactoryState(): FactoryState {
-  return { machines: [{ recipe: null, progress: 0 }], made: {} };
+  return { machines: [NEW_MACHINE], made: {}, experience: 0, storageUpgrades: [] };
 }
 
 /**
  * Running: making a Part. Starved: given a recipe, but short of what its next
- * Part uses up. Idle: given no recipe.
+ * Part uses up. Full: given a recipe, but the Part it makes is at its storage
+ * cap. Idle: given no recipe.
  */
-export type MachineStatus = "idle" | "running" | "starved";
+export type MachineStatus = "idle" | "running" | "starved" | "full";
 
 /** The recipe in a machine's slot, or undefined while it has none. */
 export function recipeOf(machine: MachineState, content: Content): Recipe | undefined {
   return machine.recipe === null ? undefined : content.recipes[machine.recipe];
 }
 
-/** What each Part of a recipe uses up, as Find and count. */
-export function inputsOf(recipe: Recipe): [FindId, number][] {
-  return Object.entries(recipe.inputs) as [FindId, number][];
-}
-
-/** What each Part of a recipe uses up, in a few words. */
-export function inputsText(recipe: Recipe): string {
-  return inputsOf(recipe)
-    .map(([find, count]) => `${count} ${FINDS[find].name}`)
-    .join(", ");
+/** What each Part of a recipe uses up, as Find or Part and count. */
+export function inputsOf(recipe: Recipe): [ResourceId, number][] {
+  return Object.entries(recipe.inputs) as [ResourceId, number][];
 }
 
 function holdsInputs(game: GameState, recipe: Recipe): boolean {
-  return inputsOf(recipe).every(([find, count]) => (game.held[find] ?? 0) >= count);
+  return inputsOf(recipe).every(([input, count]) => heldCount(game, input) >= count);
 }
 
 export function machineStatus(game: GameState, machine: MachineState, content: Content): MachineStatus {
   const recipe = recipeOf(machine, content);
   if (!recipe) return "idle";
+  if (heldCount(game, recipe.part) >= storageCap(game, recipe.part, content)) return "full";
   return holdsInputs(game, recipe) ? "running" : "starved";
 }
 
 /**
- * The game with a recipe in a machine's slot. A new recipe starts its first
- * Part from nothing; the recipe already in the slot changes nothing.
+ * The game with a recipe in a machine's slot, once the machine's tier is at
+ * least the tier of the Part it makes. A new recipe starts its first Part from
+ * nothing; the recipe already in the slot changes nothing.
  */
 export function assignRecipe(game: GameState, machine: number, recipe: string, content: Content): GameState {
   const current = game.factory.machines[machine];
-  if (!trackUnlocked(game, "factory") || !current || !Object.hasOwn(content.recipes, recipe)) return game;
-  if (current.recipe === recipe) return game;
-  return withMachine(game, machine, { recipe, progress: 0 });
+  const given = Object.hasOwn(content.recipes, recipe) ? content.recipes[recipe] : undefined;
+  if (!trackUnlocked(game, "factory") || !current || !given || current.recipe === recipe) return game;
+  if (PARTS[given.part].tier > current.tier) return game;
+  return withMachine(game, machine, { ...current, recipe, progress: 0 });
+}
+
+/** The tier a machine can be raised to next, or undefined at the highest tier. */
+export function nextTier(machine: MachineState, content: Content): MachineTierDefinition | undefined {
+  // Tier k is at place k - 1, so the tier after it is at place k.
+  return content.machineTiers[machine.tier];
 }
 
 /**
- * One step of `ms` milliseconds: each machine that holds what its next Part
- * uses up works on it, and a finished Part uses that up and is held.
+ * The game with a machine raised to its next tier, once that tier's
+ * requirements are met, using up what they spend. Its recipe and the Part it
+ * is making stay.
+ */
+export function raiseTier(game: GameState, machine: number, content: Content): GameState {
+  const current = game.factory.machines[machine];
+  const tier = current && nextTier(current, content);
+  if (!trackUnlocked(game, "factory") || !current || !tier) return game;
+  const paid = meetRequirements(game, tier.requirements);
+  return paid ? withMachine(paid, machine, { ...current, tier: current.tier + 1 }) : game;
+}
+
+/** The machine slot the player can unlock next, or undefined once every slot is unlocked. */
+export function nextSlot(game: GameState, content: Content): MachineSlotDefinition | undefined {
+  return content.machineSlots[game.factory.machines.length];
+}
+
+/**
+ * The game with the next machine slot unlocked, once its requirements are met,
+ * using up what they spend. Its machine starts with no recipe.
+ */
+export function unlockSlot(game: GameState, content: Content): GameState {
+  const slot = nextSlot(game, content);
+  const paid = trackUnlocked(game, "factory") && slot && meetRequirements(game, slot.requirements);
+  if (!paid) return game;
+  const machines = [...paid.factory.machines, NEW_MACHINE];
+  return { ...paid, factory: { ...paid.factory, machines } };
+}
+
+/** Whether the storage upgrades are offered: once Part storage caps apply, which upgrades raise. */
+export function storageUpgradesOffered(game: GameState, content: Content): boolean {
+  return runningAutomationUnlocked(game, "factory", content);
+}
+
+/**
+ * The game with a storage upgrade built, once it is offered and its
+ * requirements are met, using up what they spend. Each is built once.
+ */
+export function buildUpgrade(game: GameState, upgrade: string, content: Content): GameState {
+  const definition = Object.hasOwn(content.storageUpgrades, upgrade) ? content.storageUpgrades[upgrade] : undefined;
+  if (!definition || !storageUpgradesOffered(game, content) || game.factory.storageUpgrades.includes(upgrade)) {
+    return game;
+  }
+  const paid = meetRequirements(game, definition.requirements);
+  if (!paid) return game;
+  return { ...paid, factory: { ...paid.factory, storageUpgrades: [...paid.factory.storageUpgrades, upgrade] } };
+}
+
+/**
+ * One step of `ms` milliseconds, machine by machine in slot order: each that
+ * is running works on its Part, and a finished Part uses up what it takes and
+ * is held, where a later machine can use it in the same step.
  */
 export function stepFactory(game: GameState, ms: number, content: Content): GameState {
   game.factory.machines.forEach((machine, index) => {
     const recipe = recipeOf(machine, content);
-    if (!recipe || !holdsInputs(game, recipe)) return;
+    if (!recipe || machineStatus(game, machine, content) !== "running") return;
     const progress = machine.progress + ms;
     if (progress < recipe.ms) {
       game = withMachine(game, index, { ...machine, progress });
@@ -91,7 +157,7 @@ export function nextPartIn(game: GameState, content: Content): number {
   let next = Infinity;
   for (const machine of game.factory.machines) {
     const recipe = recipeOf(machine, content);
-    if (recipe && holdsInputs(game, recipe)) next = Math.min(next, recipe.ms - machine.progress);
+    if (recipe && machineStatus(game, machine, content) === "running") next = Math.min(next, recipe.ms - machine.progress);
   }
   return next;
 }
@@ -101,15 +167,17 @@ function withMachine(game: GameState, index: number, machine: MachineState): Gam
   return { ...game, factory: { ...game.factory, machines } };
 }
 
-/** The game with one Part of a recipe made: what it uses up is gone, and the Part is held and counted. */
+/** The game with one Part of a recipe made: what it uses up is gone, the Part is held and counted, and it earns Factory experience. */
 function makePart(game: GameState, recipe: Recipe): GameState {
-  const held = { ...game.held };
-  for (const [find, count] of inputsOf(recipe)) held[find] = (held[find] ?? 0) - count;
+  for (const [input, count] of inputsOf(recipe)) game = changeHeld(game, input, -count);
   const { part } = recipe;
   return {
     ...game,
-    held,
     parts: { ...game.parts, [part]: (game.parts[part] ?? 0) + 1 },
-    factory: { ...game.factory, made: { ...game.factory.made, [part]: (game.factory.made[part] ?? 0) + 1 } },
+    factory: {
+      ...game.factory,
+      made: { ...game.factory.made, [part]: (game.factory.made[part] ?? 0) + 1 },
+      experience: game.factory.experience + PARTS[part].experience,
+    },
   };
 }

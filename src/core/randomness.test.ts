@@ -21,6 +21,9 @@ const OTHER_COMMANDS: {
     { type: "showScene", track: "mining" },
   ],
   assignRecipe: [{ type: "assignRecipe", machine: 0, recipe: "copperWire" }],
+  unlockSlot: [{ type: "unlockSlot" }],
+  raiseTier: [{ type: "raiseTier", machine: 0 }],
+  buildUpgrade: [{ type: "buildUpgrade", upgrade: "partRacks" }],
   buildAutomation: [{ type: "buildAutomation", automation: "autoDig" }],
 };
 

@@ -3,16 +3,19 @@ import { describe, expect, it } from "vitest";
 import {
   advance,
   applyCommand,
+  CONTENT,
   deserialise,
   newGame,
   selectActiveMission,
   selectCollectionLog,
+  selectFactory,
   selectHeld,
   selectLastDig,
   selectLayers,
   selectMiningLevel,
   selectOdds,
   serialise,
+  type Content,
   type FindId,
   type GameState,
   type LoadedSave,
@@ -114,6 +117,24 @@ const SAVES_FROM_EVERY_VERSION: readonly {
     held: { copperOre: 51, tinOre: 68, ironOre: 45, boneFlute: 6, clayTablet: 2, jadeBeetle: 3, starIdol: 1, moonMask: 1 },
     mission: 10,
     savedAt: 1_765_432_100_000,
+  },
+  {
+    version: 9,
+    text: "N4IgbgpgTgzglgewHYgFwE4A0IDGALCHAazRAGYATCgIwDMBDagRhGxnsgoEEAXNJgOwA2IQAZxEidgDm9ALYQ0oKPSQUEctGQAc6IYMEBWIdh5wFSkFAhz6cNdDSiAvtjn370yxTjSY/AW1sABt6GB4AMXsKUhwEAAd46AB5a1YQWgQAVzVLMyRUxVRDINwEpKhCtH1seWpoCIQYeGC0ABZsOChkKtQ2sjYeeigASXVW1AAmNwRkAFkwkinsamQICOCsniKBkAAregoIACEICB5gouncUIBPABVGS75UMlcQCAAPCrgIJBwioJSkd4jw8E5sEcIElwhCQPQtggACK+AAK3Wk1macNC4SiagA0tCXjwoFkIO8CMEYqhQPlekxsHFEik0qhtIZanJ6lBGs04BMOiAuj02QJruFhmMEBNrnJZkgFjAltdVkh1pttlpsAcjqdzpc0NccHdHtRnlp3uEEFBbpY4nJ4s8IDSmIyQNIEPRggBlIZQF6ibA5YIIYgutAAbQy9BwPBtdqZyFJsZ4/lqiJRXkGEHkAFEkNJ7IoALrveLdbZxxAoWkgHx+H32AH2jTy2tBkA5B3t/jYFRs93QuA4NDaITOK0A9WWewANV+AHdSAw4wmQO9V/HbZZbPhi/5UJHlIQ4ElYuVoAB1LqKbAVhCYiDY1CdsyOKauE84M9FED5VFQi1e8MSxQ831+KB+GcEs3EOIpQGZCobzZIROX/exAPoLUpnQd4vh+P4WwwIVrRUaQIAAVXiTF4MPSMy3vYY01bFkoBQwEIKQLCcKYPCk2CS5q2QAAZR9vDgGA4kgawaTpewGSTNjemuOoGiaFptWFboCkHd1JVGcZ+CFeV5kWdp3TVDUtiKNosH2eD9QuIoBE7E16AeJ5zn4Jg3neOIkBTOND1AdwkE8SwEFoWhoAjI9QDgGkMKQAAJBFWiTHIXkmIVPW9P1mPafiEqSmA8DgWg+EywL2lKPLfX9F4mEMQwYOwdVPiapNHWdGk3mwLd1zrKKYtkqMSovNiIjOGJquy916oKgM0EMfqJtQEBF1vVIjiguafJkL0GsK1AhDaNqQA6rqyh6844ta94EXjWwzGQEKQGoLIBReaMnuRXwQDLScgA=",
+    digs: 178,
+    held: {
+      copperOre: 85,
+      tinOre: 1,
+      ironOre: 72,
+      amberFossil: 4,
+      boneFlute: 3,
+      clayTablet: 3,
+      jadeBeetle: 2,
+      starIdol: 2,
+      moonMask: 2,
+    },
+    mission: 12,
+    savedAt: 1_766_000_000_000,
   },
 ];
 
@@ -262,6 +283,35 @@ describe("save", () => {
         Object.keys(save.held).sort(),
       );
       expect(selectLastDig(game)?.firstDiscovery).toBe(false);
+    },
+  );
+
+  it.each(SAVES_FROM_EVERY_VERSION.filter(({ version }) => version >= 7 && version < 9))(
+    "loads a version $version save, from before the Factory level, with the level its Parts made earn and every machine at tier 1",
+    (save) => {
+      const factory = selectFactory(load(save.text))!;
+      expect(factory.partsMade).toBeGreaterThan(0);
+      // A new game whose Factory makes as many Copper Wire, the only Part those versions had.
+      const content: Content = {
+        ...CONTENT,
+        storyChain: [
+          { goal: { kind: "dig", count: 0 }, reward: { finds: { copperOre: 1000 } }, unlocks: ["factory"] },
+          { goal: { kind: "dig", count: 1000 }, reward: { finds: {} } },
+        ],
+        recipes: { wire: { part: "copperWire", inputs: { copperOre: 1 }, ms: 100 } },
+      };
+      let made = newGame(1);
+      for (const command of [
+        { type: "showScene", track: "mining" },
+        { type: "assignRecipe", machine: 0, recipe: "wire" },
+        { type: "showScene", track: "factory" },
+      ] as const) {
+        made = applyCommand(made, command, content);
+      }
+      made = advance(made, factory.partsMade * 100, content);
+
+      expect(factory.level).toEqual(selectFactory(made, content)!.level);
+      expect(factory.machines.map(({ tier }) => tier)).toEqual(factory.machines.map(() => 1));
     },
   );
 
